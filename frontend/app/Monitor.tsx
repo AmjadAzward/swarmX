@@ -89,10 +89,7 @@ export default function Monitor({
   const r = query.data;
   const approvals = useQuery({
     queryKey: ["pending", id],
-    queryFn: async () =>
-      (await api("approvals")).filter(
-        (a: Row) => a.execution_id === id && a.status === "pending",
-      ),
+    queryFn: () => api("executions/" + id + "/approvals"),
     enabled: r?.status === "waiting",
     refetchInterval: r?.status === "waiting" ? 2500 : false,
   });

@@ -140,17 +140,28 @@ async def approve(id: str, decision: Literal["approve", "reject"], store: DB, re
     )
     if decision == "reject":
         job.finish("cancelled", "Rejected")
-    elif not any(
-        a["execution_id"] == rid and a["status"] == "pending" for a in store.list("approvals", 1000)
-    ):
+    elif not any(a["status"] == "pending" for a in store.for_run("approvals", rid)):
         job.launch()
     return row
+
+
+@router.get("/executions/{id}/approvals")
+async def pending_for_run(id: str, store: DB):
+    run = store.get("executions", id)
+    if run["status"] != "waiting":
+        return []
+    now = time.time()
+    return [
+        row
+        for row in store.for_run("approvals", id)
+        if row["status"] == "pending" and row["expires"] > now
+    ]
 
 
 @router.get("/executions/{id}/artifacts")
 async def outputs(id: str, store: DB):
     store.get("executions", id)
-    return [a for a in store.list("artifacts", 10000) if a["execution_id"] == id]
+    return store.for_run("artifacts", id)
 
 
 @router.get("/artifacts/{id}/download")

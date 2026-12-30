@@ -52,6 +52,15 @@ class Store:
         with engine.connect() as db:
             return list(db.scalars(self.query(kind).order_by(order).limit(limit).offset(offset)))
 
+    def for_run(self, kind: str, execution_id: str) -> list[dict]:
+        query = (
+            self.query(kind)
+            .where(records.c.data["execution_id"].as_string() == execution_id)
+            .order_by(records.c.sequence.desc())
+        )
+        with engine.connect() as db:
+            return list(db.scalars(query))
+
     def get(self, kind: str, id: str) -> dict:
         with engine.connect() as db:
             item = db.scalar(self.query(kind).where(records.c.id == id))

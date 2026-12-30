@@ -39,7 +39,7 @@ class Execution(Session):
         for state in self.run["states"].values():
             if state["status"] not in ("completed", "failed", "skipped"):
                 state["status"] = "cancelled"
-        for row in self.store.list("approvals", 1000):
+        for row in self.store.for_run("approvals", self.id):
             if row["execution_id"] == self.id and row["status"] in ("pending", "approved"):
                 row["status"] = "expired"
                 self.store.save("approvals", row)

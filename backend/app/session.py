@@ -45,7 +45,7 @@ class Session:
 
     def gate(self, key, action, params):
         self.check()
-        for row in self.store.list("approvals", 500):
+        for row in self.store.for_run("approvals", self.id):
             if (
                 row["execution_id"] != self.id
                 or row["task"] != key

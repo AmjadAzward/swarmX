@@ -100,6 +100,59 @@ async def stats(store: DB):
         )
 
 
+@api.get("/dashboard")
+def dashboard(store: DB, workflow_id: str = Query("", max_length=32)):
+    from sqlalchemy import select, func
+    from .store import records
+
+    table = records.c
+    data = table.data
+    workspace = table.workspace == store.workspace
+    with engine.connect() as db:
+        counts = dict(
+            db.execute(
+                select(table.kind, func.count())
+                .where(workspace, table.kind.in_(["agents", "teams", "executions", "workflows"]))
+                .group_by(table.kind)
+            ).all()
+        )
+        choices = db.execute(
+            select(table.id, data["name"].as_string().label("name"))
+            .where(workspace, table.kind == "workflows", data["archived"].as_boolean().is_(False))
+            .order_by(table.sequence.desc())
+        )
+        workflows = [dict(row) for row in choices.mappings()]
+        recent = db.execute(
+            select(
+                table.id,
+                data["created"].as_float().label("created"),
+                data["status"].as_string().label("status"),
+                data["plan"]["name"].as_string().label("name"),
+            )
+            .where(workspace, table.kind == "executions")
+            .order_by(table.sequence.desc())
+            .limit(5)
+        )
+        runs = [dict(row) for row in recent.mappings()]
+        current = None
+        agents = []
+        if workflows:
+            selected = next((item for item in workflows if item["id"] == workflow_id), workflows[0])
+            current = db.scalar(store.query("workflows").where(table.id == selected["id"]))
+            if current:
+                ids = {task["agent_id"] for task in current["tasks"]}
+                members = db.execute(
+                    select(
+                        table.id,
+                        data["name"].as_string().label("name"),
+                        data["model"].as_string().label("model"),
+                        data["approval"].as_boolean().label("approval"),
+                    ).where(workspace, table.kind == "agents", table.id.in_(ids))
+                )
+                agents = [dict(row) for row in members.mappings()]
+    return dict(counts=counts, workflows=workflows, current=current, agents=agents, recent=runs)
+
+
 @api.get("/providers")
 async def provider_list():
     return [

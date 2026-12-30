@@ -27,3 +27,8 @@ workers-up:
 	docker compose -f docker-compose.yml -f compose.workers.yml up -d --build
 workers-down:
 	docker compose -f docker-compose.yml -f compose.workers.yml down
+.PHONY: doctor doctor-docker
+doctor:
+	cd backend && uv run --inexact python -m app.doctor
+doctor-docker:
+	cd backend && uv run --inexact python -m app.doctor --docker

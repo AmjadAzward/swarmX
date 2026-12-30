@@ -135,7 +135,9 @@ export default function Monitor({
     <div className="stack">
       <div className="heading">
         <div>
-          <span className="overline">LANGGRAPH / V{r.source_version}</span>
+          <span className="overline">
+            {(r.runtime || "langgraph").toUpperCase()} / V{r.source_version}
+          </span>
           <h2>
             {r.plan.name} <b className={"pill " + r.status}>{r.status}</b>
           </h2>

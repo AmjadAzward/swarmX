@@ -320,6 +320,12 @@ export default function Editor({
             )}
             <div className="cols">
               {select(
+                "runtime",
+                "Runtime · CrewAI requires the crew extra and sequential strategy",
+                ["langgraph", "crewai"],
+                "langgraph",
+              )}
+              {select(
                 "strategy",
                 "Strategy",
                 [

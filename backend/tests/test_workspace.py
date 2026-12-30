@@ -177,3 +177,43 @@ def test_model_policy_and_retrieval(api, monkeypatch):
     ]
     assert until(api, rid, "failed")["calls"] == 0
     assert len(calls) == 1
+
+
+def test_rerun_and_bundle(api):
+    import json
+    import io
+    import zipfile
+    from app.store import root
+
+    w = api.post("seed", json={}).json()
+    data = {"workflow_id": w["id"], "objective": "Original input"}
+    rid = api.post("executions", json=data).json()["id"]
+    until(api, rid, "waiting")
+    export = f"executions/{rid}/bundle"
+    assert api.get(export).status_code == 409
+    pending = api.get("approvals").json()[0]
+    assert api.post("approvals/" + pending["id"] + "/approve", json={}).is_success
+    first = until(api, rid)
+    assert api.get(export, headers={"X-Workspace": "outsider"}).status_code == 404
+    with zipfile.ZipFile(io.BytesIO(api.get(export).content)) as bundle:
+        assert json.loads(bundle.read("execution.json"))["id"] == rid
+        assert (
+            json.loads(bundle.read("events.jsonl").splitlines()[-1])["type"]
+            == "execution.completed"
+        )
+        artifact = json.loads(bundle.read("manifest.json"))[0]
+        assert bundle.read(artifact["filename"]).decode() == first["result"]
+    data["objective"] = "Revised input"
+    path = f"executions?rerun_of={rid}"
+    assert api.post(path, json=data).status_code == 409
+    rev = api.post("plans", json=data).json()["revision"]
+    assert api.patch("workflows/" + w["id"], json={"description": "Changed"}).is_success
+    assert api.post(path + "&revision=" + rev, json=data).status_code == 409
+    rev = api.post("plans", json=data).json()["revision"]
+    child = api.post(path + "&revision=" + rev, json=data).json()
+    assert child["rerun_of"] == rid
+    until(api, child["id"], "waiting")
+    assert api.get("approvals").json()[0]["id"] != pending["id"]
+    assert api.get("executions/" + rid).json() == first
+    (root / artifact["path"]).write_bytes(b"unexpected")
+    assert api.get(export).status_code == 409

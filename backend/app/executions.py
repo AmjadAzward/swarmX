@@ -1,4 +1,5 @@
 import asyncio
+import hashlib
 import json
 import time
 from typing import Literal, Annotated
@@ -14,9 +15,14 @@ router = APIRouter()
 DB = Annotated[Store, Depends(db)]
 
 
+def revision(spec: dict) -> str:
+    return hashlib.sha256(json.dumps(spec, sort_keys=True).encode()).hexdigest()
+
+
 @router.post("/plans")
 async def preview(data: Run, store: DB):
-    return plan(store, data)
+    spec = plan(store, data)
+    return {**spec, "revision": revision(spec)}
 
 
 @router.post("/executions")
@@ -28,7 +34,20 @@ async def launch(data: Run, store: DB, request: Request):
                 if run["request"] != data.model_dump():
                     raise HTTPException(409, "Key already used")
                 return run
-    return start(store, data, dedupe=key)
+    parent = request.query_params.get("rerun_of")
+    if parent:
+        previous = store.get("executions", parent)
+        if previous["status"] not in terminal:
+            raise HTTPException(409, "Wait for the original run to finish")
+        for field in ("workflow_id", "team_id", "agent_id"):
+            if previous["request"][field] != getattr(data, field):
+                raise HTTPException(422, "Reruns must use the same target")
+    expected = request.query_params.get("revision")
+    if parent and not expected:
+        raise HTTPException(409, "Preview the current configuration before rerunning")
+    if expected and expected != revision(plan(store, data)):
+        raise HTTPException(409, "The configuration changed. Preview the plan again.")
+    return start(store, data, dedupe=key, rerun_of=parent)
 
 
 @router.post("/agents/{id}/test")

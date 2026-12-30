@@ -26,3 +26,10 @@ jobs:
           curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8000/api/v1/health
           curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:3000/
           cd frontend && npm test
+  containers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: bash scripts/verify-containers.sh

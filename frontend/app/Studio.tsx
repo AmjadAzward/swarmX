@@ -114,6 +114,8 @@ function Workspace() {
     [compact, collapse] = useState(false),
     [mobile, openMenu] = useState(false),
     [filter, query] = useState(""),
+    [status, setStatus] = useState(""),
+    [runtime, setRuntime] = useState(""),
     [draft, edit] = useState<Data | null>(null),
     [target, launch] = useState<Row | null>(null),
     [palette, find] = useState(false),
@@ -184,6 +186,8 @@ function Workspace() {
     launch(null);
     edit(null);
     query("");
+    setStatus("");
+    setRuntime("");
     openMenu(false);
     find(false);
     inspect({});
@@ -237,6 +241,23 @@ function Workspace() {
   const rows = listing.data || [],
     lists = config.data;
   const current = lists?.workflows.find((w) => !w.archived);
+  const visible = rows.filter((row) => {
+    if (kind === "executions") {
+      if (
+        (status && status !== row.status) ||
+        (runtime && runtime !== (row.runtime || "langgraph"))
+      )
+        return false;
+      return [row.plan.name, row.objective, row.id, row.error, row.strategy]
+        .join(" ")
+        .toLowerCase()
+        .includes(filter.toLowerCase());
+    }
+    return (
+      !filter ||
+      JSON.stringify(row).toLowerCase().includes(filter.toLowerCase())
+    );
+  });
   function dashboard() {
     return (
       <div className="stack">
@@ -619,8 +640,48 @@ function Workspace() {
         )}
         {isList && (
           <>
+            {kind === "executions" && (
+              <div className="cols">
+                <label>
+                  Status
+                  <select
+                    value={status}
+                    onChange={(e) => setStatus(e.target.value)}
+                  >
+                    <option value="">All statuses</option>
+                    {[
+                      "running",
+                      "waiting",
+                      "paused",
+                      "completed",
+                      "cancelled",
+                      "failed",
+                    ].map((v) => (
+                      <option key={v} value={v}>
+                        {title(v)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Runtime
+                  <select
+                    value={runtime}
+                    onChange={(e) => setRuntime(e.target.value)}
+                  >
+                    <option value="">All runtimes</option>
+                    <option value="langgraph">LangGraph</option>
+                    <option value="crewai">CrewAI</option>
+                  </select>
+                </label>
+              </div>
+            )}
             <input
-              placeholder="Search records"
+              placeholder={
+                kind === "executions"
+                  ? "Search name, input, ID, strategy or error"
+                  : "Search records"
+              }
               value={filter}
               onChange={(e) => query(e.target.value)}
             />
@@ -639,11 +700,26 @@ function Workspace() {
                 )}
               </section>
             )}
-            {rows
-              .filter((r) =>
-                JSON.stringify(r).toLowerCase().includes(filter.toLowerCase()),
-              )
-              .map(record)}
+            {kind === "executions" && (
+              <div className="heading">
+                <small>
+                  {visible.length} of {rows.length} recent executions
+                </small>
+                {(filter || status || runtime) && (
+                  <button
+                    onClick={() => {
+                      query("");
+                      setRuntime("");
+                      setStatus("");
+                    }}
+                  >
+                    Clear filters
+                  </button>
+                )}
+              </div>
+            )}
+            {rows.length > 0 && !visible.length && <p>No matching records.</p>}
+            {visible.map(record)}
           </>
         )}
       </div>

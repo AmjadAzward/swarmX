@@ -1,0 +1,24 @@
+name: SwarmX
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: astral-sh/setup-uv@v6
+      - run: make setup
+      - run: cd backend && uv run ruff format --check app tests && uv run ruff check --select F,E9 app tests
+      - run: make test
+      - run: make build
+      - run: cd frontend && npx playwright install --with-deps chromium
+      - run: |
+          (cd backend && uv run uvicorn app.main:app) &
+          (cd frontend && npm start) &
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8000/api/v1/health
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:3000/
+          cd frontend && npm test

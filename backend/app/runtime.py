@@ -171,6 +171,11 @@ class Execution(Session):
                 workers,
             ):
                 self.check()
+                if self.run.get("runtime") == "crewai":
+                    from .crew import drive_crew
+
+                    await drive_crew(self)
+                    return
                 graph = StateGraph(GraphState)
                 graph.add_node("wave", self.wave)
                 graph.add_node("publish", self.publish)

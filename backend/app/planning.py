@@ -121,15 +121,21 @@ def plan(store: Store, request: Run):
         )
     elif request.team_id:
         source = active(store, "teams", request.team_id)
-        team = Team.model_validate({k: source[k] for k in Team.model_fields})
+        team = Team.model_validate({k: source[k] for k in Team.model_fields if k in source})
         agents = {i: active(store, "agents", i) for i in team.agent_ids}
         flow = Workflow(
-            **team.model_dump(exclude={"leader", "agent_ids", "strategy"}),
+            **team.model_dump(exclude={"runtime", "leader", "agent_ids", "strategy"}),
             tasks=decompose(agents, team, request.objective),
         )
     else:
         source = active(store, "workflows", request.workflow_id)
         flow = Workflow.model_validate({k: source[k] for k in Workflow.model_fields})
+    runtime = source.get("runtime", "langgraph") if request.team_id else "langgraph"
+    if runtime == "crewai":
+        from importlib.util import find_spec
+
+        if not find_spec("crewai"):
+            raise ValueError("Install the optional crew extra")
     data = flow.model_dump()
     validate(store, "workflows", data)
     agents = {t.agent_id: active(store, "agents", t.agent_id) for t in flow.tasks}
@@ -138,6 +144,7 @@ def plan(store: Store, request: Run):
         if a["prompt_id"]:
             a["prompt"] = active(store, "prompts", a["prompt_id"])
     return dict(
+        runtime=runtime,
         plan=data,
         agents=agents,
         request=request.model_dump(),

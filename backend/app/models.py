@@ -85,6 +85,7 @@ class Limits(Named):
 
 
 class Team(Limits):
+    runtime: Literal["langgraph", "crewai"] = "langgraph"
     agent_ids: list[Name] = Field(min_length=1, max_length=12)
     leader: str | None = None
     strategy: Literal[
@@ -93,6 +94,8 @@ class Team(Limits):
 
     @model_validator(mode="after")
     def membership(self):
+        if self.runtime == "crewai" and self.strategy != "sequential":
+            raise ValueError("CrewAI supports sequential teams only")
         if len(set(self.agent_ids)) != len(self.agent_ids) or (
             self.leader and self.leader not in self.agent_ids
         ):

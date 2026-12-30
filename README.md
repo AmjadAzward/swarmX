@@ -1,10 +1,47 @@
+<div align="center">
+<img src="frontend/app/icon.svg" alt="" width="68">
+
 # SwarmX
 
 **Individual intelligence. Collective power.**
 
+[![SwarmX CI](https://github.com/AmjadAzward/swarmX/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/AmjadAzward/swarmX/actions/workflows/test.yml)
+[![License MIT](https://img.shields.io/badge/license-MIT-8b5cf6)](LICENSE)
+![Python](https://img.shields.io/badge/Python-3.12-3776AB)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6)
+
+[Quickstart](#run-locally) · [Integrations](#configure-integrations) · [Python & CLI](#python-and-cli) · [Docker](#docker-compose) · [Feature status](IMPLEMENTATION_STATUS.md)
+
+</div>
+
 Build a team, connect its tasks and supervise execution from a live graph. SwarmX runs locally with Next.js, React Flow, FastAPI, LangGraph and SQLite. See [implementation status](IMPLEMENTATION_STATUS.md) for coverage against [the specification](info.md).
 
 ![Local document workflow awaiting approval](docs/command-center.png)
+
+## How it works
+
+An execution keeps its own copy of the plan and agent settings. Follow each handoff on the canvas, inspect the data behind an approval, then replay the recorded events without calling the tools again.
+
+```mermaid
+flowchart LR
+  UI[Next.js + React Flow] <-->|REST and live events| API[FastAPI]
+  SDK[Python client and CLI] --> API
+  API --> G[LangGraph scheduler]
+  G --> P{Policy and budgets}
+  P --> M[Model providers]
+  P --> T[Local operations]
+  P --> H[Human review]
+  H --> MCP[MCP tools]
+  G --> D[(Run history and artifacts)]
+```
+
+| Goal | Where to start |
+| --- | --- |
+| Run independent analyses at once | Choose a parallel team or draw separate branches |
+| Review conflicting proposals | Assign a lead in consensus or debate mode |
+| Control external actions | Limit tools on the agent and workflow, then review individual MCP requests |
+| Diagnose a failure | Inspect task states, event payloads and usage in Command center |
+| Compare approaches | Run the same objective twice and apply one reference in Benchmarks |
 
 ## Run locally
 
@@ -34,6 +71,47 @@ SWARM_MCP='{"catalog":{"enabled":false,"url":"https://example.invalid/mcp","tool
 
 Use MCP_CATALOG_TOKEN for bearer authentication. Discover capabilities in MCP servers. Grant mcp.catalog.lookup to an agent and its group. External calls require review. Never paste credentials into prompts, documents or tool inputs.
 
+## Python and CLI
+
+From the repository root with the API running, install the client into a virtual environment.
+
+```sh
+uv venv .venv
+uv pip install ./sdk/python
+source .venv/bin/activate
+swarmx agents list
+swarmx workflows list
+swarmx approvals list
+```
+
+This example creates a local text processor, runs it and prints the recorded result.
+
+```python
+from swarmx import SwarmXClient
+
+client = SwarmXClient()
+agent = client.agents.create(
+    name="Word counter", role="Analyst", provider="local",
+    model="text.metrics", tools=["text.metrics"],
+)
+run = client.executions.start(agent_id=agent.id, objective="Every word counts.")
+result = client.executions.wait(run.id)
+print(result.status, result.get("result"))
+```
+
+Waiting returns when a run pauses for review. Inspect pending approvals before deciding. Set SWARM_URL, SWARM_KEY and SWARM_WORKSPACE for a different connection.
+
+```sh
+swarmx run --team TEAM_ID --objective "Review the supplied notes"
+swarmx executions logs RUN_ID
+swarmx approvals approve APPROVAL_ID
+swarmx artifacts download ARTIFACT_ID
+```
+
+## Docker Compose
+
+The two-container profile is experimental. Stop local services first. Copy [.env.example](.env.example) to .env if you do not already have one. Replace REPLACE_ME with the output of `openssl rand -hex 32`. Keep the key private. Run `make docker-up`, open [Settings](http://127.0.0.1:3000/settings) and enter that key. The API stores data in the workspace volume. Use `make docker-down` to stop the services and keep the volume.
+
 ## Development
 
 The backend stores local records and artifact files under backend/.swarmx. Run one API process. Start the services manually in separate terminals with `cd backend && uv run uvicorn app.main:app` and `cd frontend && npm run dev`. The API initializes tables on startup. See [OpenAPI](http://127.0.0.1:8000/docs).
@@ -50,3 +128,13 @@ cd frontend && npx playwright install chromium && npm test
 Keep local mode on loopback. Local workspace names organize data without authenticating users. The experimental hosted mode accepts SWARM_KEYS as a JSON map of random bearer keys (at least 24 characters) to objects with workspace and role fields. Allowed roles are owner, developer, operator, reviewer and viewer. Set SWARM_ORIGINS explicitly and set NEXT_PUBLIC_API_URL before building the web app. Use HTTPS. Public deployment needs further security review. Execution history contains inputs and outputs. Deleting a document does not remove prior execution records.
 
 Contributions should include scoped tests, setup notes and no private data. Original code © 2026 Amjad Azward under [MIT](LICENSE). Dependencies retain their own licenses.
+
+
+## Troubleshooting and contributions
+
+- **Offline dashboard** — check the API health URL, the selected workspace and the allowed browser origin. Restart the API after editing .env.
+- **Rejected plan** — check for missing agent IDs, cycles, archived records or a local operation missing from the workflow allowlist.
+- **Waiting execution** — inspect Approvals before retrying. A newly started run can repeat external actions.
+- **Missing model** — verify the provider environment variable and use Discover. The local tools work independently of model services.
+
+Open a focused pull request with a reproducible example and the relevant test results. Priorities include stronger recovery tests, provider interoperability and deployment validation. See [the delivery tracker](IMPLEMENTATION_STATUS.md) for remaining work.

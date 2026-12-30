@@ -65,6 +65,7 @@ import {
 } from "./client";
 import Network from "./Network";
 import Editor from "./Editor";
+import Inbox, { useInbox } from "./Inbox";
 import Monitor, { Approval, DownloadButton } from "./Monitor";
 import { Lab, Launch, Settings, Playground, Usage } from "./Operations";
 
@@ -128,6 +129,7 @@ function Workspace() {
     queryFn: () => api("health"),
     retry: false,
   });
+  const inbox = useInbox(!!health.data && name !== "home");
   const isList =
     all.includes(name) &&
     !["dashboard", "settings", "api-playground", "docs", "templates"].includes(
@@ -290,6 +292,7 @@ function Workspace() {
             </button>
           ))}
         </div>
+        <Inbox navigate={nav} compact />
         {current && lists ? (
           <>
             <div className="heading">
@@ -604,6 +607,12 @@ function Workspace() {
             )}
           </div>
         </div>
+        {name === "approvals" && (
+          <>
+            <Inbox navigate={nav} />
+            <h3>Recent approval history</h3>
+          </>
+        )}
         {name === "api-playground" && <Playground />}
         {name === "templates" && (
           <>
@@ -833,6 +842,14 @@ function Workspace() {
               >
                 <Icon />
                 <span>{k === "mcp" ? "MCP servers" : title(k)}</span>
+                {k === "approvals" && !!inbox.data?.total && (
+                  <span
+                    className="pill waiting"
+                    aria-label={inbox.data.total + " pending"}
+                  >
+                    {inbox.data.total}
+                  </span>
+                )}
               </button>
             ))}
           </div>

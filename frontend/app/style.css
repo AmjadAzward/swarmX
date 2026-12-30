@@ -636,3 +636,30 @@ footer {
   color: #8cf5eb;
   background: #16353a;
 }
+.inbox {
+  border-color: #634e32;
+}
+.inbox h3 {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  color: #ffd391;
+}
+.inbox .entry {
+  text-align: left;
+  white-space: normal;
+}
+.inbox .entry small {
+  display: block;
+  margin-top: 4px;
+}
+.inbox .entry span:first-child {
+  overflow-wrap: anywhere;
+}
+.inbox .entry .row {
+  color: var(--violet);
+  flex-shrink: 0;
+}
+nav .pill.waiting {
+  margin-left: auto;
+}

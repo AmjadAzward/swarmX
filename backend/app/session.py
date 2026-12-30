@@ -1,3 +1,4 @@
+import os
 import time
 import json
 import asyncio
@@ -96,7 +97,15 @@ class Session:
         )
         state["inflight"] = True
         self.save()
-        output = await tools.execute(name, args)
+        if os.getenv("SWARM_REDIS") and name in tools.HANDLERS:
+            from .worker import dispatch
+
+            self.event("worker.queued", key, operation="builtin")
+            output = await dispatch(
+                "builtin", [name, args], min(self.run["deadline"], time.time() + agent["timeout"])
+            )
+        else:
+            output = await tools.execute(name, args)
         state["tools"].append({"tool": name, "result": output})
         del state["pending"]
         state.pop("inflight")
@@ -131,7 +140,20 @@ class Session:
             )
             self.save()
             try:
-                text, usage = await providers.invoke(agent, system, data)
+                if os.getenv("SWARM_REDIS"):
+                    from .worker import dispatch
+
+                    self.event("worker.queued", key, operation="model")
+                    config = {
+                        k: agent[k] for k in ("model", "provider", "temperature", "max_tokens")
+                    }
+                    text, usage = await dispatch(
+                        "model",
+                        [config, system, data],
+                        min(self.run["deadline"], time.time() + agent["timeout"]),
+                    )
+                else:
+                    text, usage = await providers.invoke(agent, system, data)
                 break
             except httpx.HTTPError as exc:
                 if retry >= agent["retries"] or (

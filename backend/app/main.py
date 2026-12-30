@@ -69,6 +69,20 @@ async def health(store: DB, request: Request):
 
 @api.get("/system")
 async def system():
+    import os
+    from importlib.util import find_spec
+    from . import sandbox
+
+    node = None
+    if shutil.which("node"):
+        try:
+            node = (
+                await asyncio.to_thread(
+                    subprocess.check_output, ["node", "-v"], text=True, timeout=3
+                )
+            ).strip()
+        except (OSError, subprocess.SubprocessError):
+            pass
     try:
         ollama = await providers.models("ollama")
     except Exception:
@@ -78,9 +92,12 @@ async def system():
         architecture=platform.machine(),
         available_ram=psutil.virtual_memory().available,
         python=platform.python_version(),
-        node=subprocess.check_output(["node", "-v"], text=True).strip()
-        if shutil.which("node")
-        else None,
+        node=node,
+        database=engine.dialect.name,
+        crewai=find_spec("crewai") is not None,
+        broker_configured=bool(os.getenv("SWARM_REDIS")),
+        sandbox_configured=bool(sandbox.image()),
+        concurrency=int(os.getenv("SWARM_WORKERS", "3")),
         ollama=ollama,
     )
 

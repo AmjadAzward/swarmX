@@ -67,7 +67,14 @@ import Network from "./Network";
 import Editor from "./Editor";
 import Inbox, { useInbox } from "./Inbox";
 import Monitor, { Approval, DownloadButton } from "./Monitor";
-import { Lab, Launch, Settings, Playground, Usage } from "./Operations";
+import {
+  Lab,
+  Launch,
+  Settings,
+  Playground,
+  Usage,
+  Diagnostics,
+} from "./Operations";
 
 const links: Record<string, Record<string, typeof Bot>> = {
   Workspace: {
@@ -540,7 +547,13 @@ function Workspace() {
     );
   }
   function content() {
-    if (name === "settings") return <Settings />;
+    if (name === "settings")
+      return (
+        <div className="stack">
+          <Settings />
+          {health.data && <Diagnostics />}
+        </div>
+      );
     if (name === "docs")
       return (
         <div className="panel stack">

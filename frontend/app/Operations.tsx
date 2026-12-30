@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import {
   Row,
@@ -373,6 +374,71 @@ export function Settings() {
         )}
       </div>
     </form>
+  );
+}
+export function Diagnostics() {
+  const { data, isFetching, error, refetch } = useQuery({
+    queryKey: ["system"],
+    queryFn: () => api("system"),
+    enabled: false,
+    retry: false,
+  });
+  return (
+    <section className="panel stack">
+      <div className="heading">
+        <h3>System diagnostics</h3>
+        <button disabled={isFetching} onClick={() => refetch()}>
+          {isFetching
+            ? "Checking…"
+            : data
+              ? "Refresh diagnostics"
+              : "Check system"}
+        </button>
+      </div>
+      <p>
+        Check the connected API host and list models from its Ollama endpoint.
+        No inference request is sent.
+      </p>
+      {error && <p role="alert">{error.message}</p>}
+      {data && (
+        <>
+          <div className="cols">
+            {Object.entries({
+              Host: data.os + " · " + data.architecture,
+              "Available memory":
+                (data.available_ram / 1073741824).toFixed(1) + " GiB",
+              Python: data.python,
+              "Node.js on API host": data.node || "Not detected",
+              Database: data.database,
+              "Concurrent runs": data.concurrency,
+              CrewAI: data.crewai ? "Installed" : "Not installed",
+              "Redis broker": data.broker_configured
+                ? "Configured"
+                : "Local execution",
+              Sandbox: data.sandbox_configured ? "Configured" : "Disabled",
+              Ollama:
+                data.ollama === null
+                  ? "Unreachable"
+                  : data.ollama.length + " models",
+            }).map(([k, v]) => (
+              <div key={k}>
+                <small>{k}</small>
+                <div>{String(v)}</div>
+              </div>
+            ))}
+          </div>
+          {!!data.ollama?.length && (
+            <details>
+              <summary>Ollama models</summary>
+              <pre>{data.ollama.join("\n")}</pre>
+            </details>
+          )}
+          <small>
+            Configuration checks do not establish worker or sandbox health.
+          </small>
+        </>
+      )}
+    </section>
   );
 }
 export function Playground() {

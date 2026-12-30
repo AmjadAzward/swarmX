@@ -22,7 +22,7 @@ class Agent(Named):
     objective: str = ""
     instructions: Text = "Fulfil the assigned task. Include evidence and disclose uncertainties."
     provider: Literal[
-        "openai", "anthropic", "gemini", "groq", "openrouter", "ollama", "custom", "local"
+        "openai", "anthropic", "gemini", "groq", "openrouter", "ollama", "custom", "local", "apple"
     ]
     model: Name
     temperature: float | None = Field(None, ge=0, le=2)

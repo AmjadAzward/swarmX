@@ -140,7 +140,7 @@ class Session:
             )
             self.save()
             try:
-                if os.getenv("SWARM_REDIS"):
+                if os.getenv("SWARM_REDIS") and agent["provider"] != "apple":
                     from .worker import dispatch
 
                     self.event("worker.queued", key, operation="model")

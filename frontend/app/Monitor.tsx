@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Pause, Play, Square, Download, Check, X, History } from "lucide-react";
 import { Row, Data, api, notify, request, save, stamp, watch } from "./client";
+import { Launch } from "./Operations";
 import Network from "./Network";
 import Markdown from "react-markdown";
 export function Approval({
@@ -64,10 +65,15 @@ export function DownloadButton({ item }: { item: Row }) {
 export default function Monitor({
   id,
   refresh,
+  open,
+  edit,
 }: {
   id: string;
+  open: (row: Row) => void;
+  edit: (d: Data) => void;
   refresh: () => void;
 }) {
+  const [target, rerun] = useState<Row | null>(null);
   const [events, set] = useState<Row[]>([]),
     [cursor, seek] = useState<number | null>(null),
     [filter, search] = useState("");
@@ -109,6 +115,24 @@ export default function Monitor({
     return () => c.abort();
   }, [id]);
   if (!r) return <p>{query.error?.message || "Opening execution…"}</p>;
+  const kind = r.request.team_id
+    ? "teams"
+    : r.request.workflow_id
+      ? "workflows"
+      : "agents";
+  if (target)
+    return (
+      <div className="stack">
+        <button onClick={() => rerun(null)}>Back to execution</button>
+        <Launch
+          kind={kind}
+          item={target}
+          open={open}
+          edit={edit}
+          previous={r}
+        />
+      </div>
+    );
   function reload() {
     query.refetch();
     approvals.refetch();
@@ -142,7 +166,29 @@ export default function Monitor({
             {r.plan.name} <b className={"pill " + r.status}>{r.status}</b>
           </h2>
         </div>
-        <div className="row">
+        <div className="row wrap">
+          {r.finished && (
+            <button
+              onClick={() =>
+                api(kind + "/" + r.request[kind.slice(0, -1) + "_id"])
+                  .then((row) => {
+                    if (row.archived)
+                      return notify(
+                        "Restore the archived target before rerunning.",
+                      );
+                    rerun(row);
+                  })
+                  .catch(notify)
+              }
+            >
+              <Play /> Edit and rerun
+            </button>
+          )}
+          {r.rerun_of && (
+            <button onClick={() => open({ id: r.rerun_of } as Row)}>
+              Original run
+            </button>
+          )}
           {r.status === "running" && (
             <button onClick={() => action("pause")}>
               <Pause /> Pause

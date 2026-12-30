@@ -15,20 +15,29 @@ export function Launch({
   item,
   open,
   edit,
+  previous,
 }: {
   kind: string;
   item: Row;
+  previous?: Row;
   open: (r: Row) => void;
   edit: (d: Data) => void;
 }) {
-  const [text, set] = useState(""),
+  const [text, set] = useState<string>(previous?.objective ?? ""),
     [preview, show] = useState<Data>(),
     [busy, lock] = useState(false);
   async function submit(run: boolean) {
     lock(true);
     try {
       const body = { [kind.slice(0, -1) + "_id"]: item.id, objective: text };
-      const data = await api(run ? "executions" : "plans", "POST", body);
+      const params = new URLSearchParams();
+      if (previous) params.set("rerun_of", previous.id);
+      if (preview) params.set("revision", preview.revision);
+      const data = await api(
+        run ? "executions" + (params.size ? "?" + params : "") : "plans",
+        "POST",
+        body,
+      );
       if (run) open(data);
       else show(data);
     } catch (e) {
@@ -43,6 +52,14 @@ export function Launch({
         <h2>{item.name}</h2>
         <span className="pill">v{item.version}</span>
       </div>
+      {previous && (
+        <div className="panel warning">
+          New run based on {previous.id.slice(0, 8)} · original v
+          {previous.source_version}. Preview the current settings before
+          starting. Actions may repeat and incur charges. Previous approvals do
+          not carry over.
+        </div>
+      )}
       <div className="panel stack">
         <label>
           Objective or input text
@@ -104,7 +121,7 @@ export function Launch({
             <Workflow /> Preview plan
           </button>
           <button
-            disabled={!text.trim() || busy}
+            disabled={!text.trim() || busy || (!!previous && !preview)}
             className="primary"
             onClick={() => submit(true)}
           >
@@ -114,6 +131,16 @@ export function Launch({
       </div>
       {preview && (
         <>
+          <details>
+            <summary>Review current agents, budgets and permissions</summary>
+            <pre>
+              {JSON.stringify(
+                { agents: preview.agents, plan: preview.plan },
+                null,
+                2,
+              )}
+            </pre>
+          </details>
           <Network
             tasks={preview.plan.tasks}
             agents={Object.values(preview.agents)}

@@ -478,7 +478,18 @@ function Workspace() {
       );
     if (name === "dashboard") return dashboard();
     if (id && kind === "executions")
-      return <Monitor id={id} key={id} refresh={refresh} />;
+      return (
+        <Monitor
+          open={open}
+          edit={(d) => {
+            nav("workflows");
+            edit(d);
+          }}
+          id={id}
+          key={id}
+          refresh={refresh}
+        />
+      );
     if (draft)
       return lists ? (
         <Editor
@@ -508,7 +519,18 @@ function Workspace() {
         />
       );
     if (name === "command-center" && rows.length)
-      return <Monitor key={rows[0].id} id={rows[0].id} refresh={refresh} />;
+      return (
+        <Monitor
+          open={open}
+          edit={(d) => {
+            nav("workflows");
+            edit(d);
+          }}
+          key={rows[0].id}
+          id={rows[0].id}
+          refresh={refresh}
+        />
+      );
     return (
       <div className="stack">
         <div className="heading">

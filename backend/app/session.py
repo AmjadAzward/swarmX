@@ -85,7 +85,7 @@ class Session:
         if self.run["tool_calls"] >= self.plan["max_tools"]:
             raise ValueError("Tool budget exceeded")
         if spec["approval"]:
-            server = name.split(".")[1]
+            server = name.split(".")[1] if name.startswith("mcp.") else name
             self.gate(
                 key,
                 "external tool",

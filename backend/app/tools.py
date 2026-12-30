@@ -1,3 +1,4 @@
+from . import sandbox
 import asyncio
 import csv
 import io
@@ -86,6 +87,13 @@ def registry():
         k: {"name": k, "schema": INPUT, "approval": False, "effect": "local computation"}
         for k in HANDLERS
     }
+    if sandbox.image():
+        items["sandbox.python"] = dict(
+            name="sandbox.python",
+            schema=INPUT,
+            approval=True,
+            effect="Execute Python in isolated container " + sandbox.image(),
+        )
     for server, config in SERVERS.items():
         if config.get("enabled", False):
             for tool in config["tools"]:
@@ -147,7 +155,11 @@ async def execute(name, args):
         value = await remote(server, tool, args)
     else:
         Draft202012Validator(INPUT).validate(args)
-        value = HANDLERS[name](args["text"])
+        value = (
+            await sandbox.run(args["text"])
+            if name == "sandbox.python"
+            else HANDLERS[name](args["text"])
+        )
     text = (
         value
         if isinstance(value, str)

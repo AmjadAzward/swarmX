@@ -142,3 +142,38 @@ def test_reject(api):
     assert api.post("approvals/" + aid + "/reject", json={}).is_success
     until(api, rid, "cancelled")
     assert not api.get("artifacts").json()
+
+
+def test_model_policy_and_retrieval(api, monkeypatch):
+    from app import providers
+    import json
+
+    calls = []
+
+    async def fake_model(agent, system, data):
+        calls.append(json.loads(data))
+        return '{"tool":"mcp.unknown.write","args":{}}', dict(
+            input=30, output=12, estimated_usd=None
+        )
+
+    monkeypatch.setattr(providers, "invoke", fake_model)
+    agent = api.post(
+        "agents",
+        json=dict(name="Reader", role="Reader", provider="custom", model="test", memory=True),
+    ).json()
+    id = agent["id"]
+    for label, ids in [("allowed", [id]), ("private", [])]:
+        assert api.post(
+            "memory", json=dict(name=label, agent_ids=ids, content="document " + label)
+        ).is_success
+    run = api.post("executions", json=dict(agent_id=id, objective="read document")).json()
+    result = until(api, run["id"], "failed")
+    assert result["tokens"] == 42 and result["tool_calls"] == 0
+    assert [s["name"] for s in calls[0]["sources"]] == ["allowed"]
+    assert api.get("audit-logs").json()[0]["operation"] == "tool"
+    team = api.post("teams", json=dict(name="Bounded", agent_ids=[id], max_tokens=1)).json()
+    rid = api.post("executions", json=dict(team_id=team["id"], objective="read document")).json()[
+        "id"
+    ]
+    assert until(api, rid, "failed")["calls"] == 0
+    assert len(calls) == 1

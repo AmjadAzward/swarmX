@@ -220,3 +220,44 @@ def bundle(id: str, store: DB):
     except Exception:
         file.close()
         raise
+
+
+@router.get("/approval-inbox")
+def inbox(store: DB, limit: int = Query(10, ge=1, le=50), offset: int = Query(0, ge=0)):
+    """List actionable requests without including sensitive task parameters."""
+    from sqlalchemy import select, func, and_
+
+    runs = records.alias("runs")
+    approval = records.c.data
+    deadline = approval["expires"].as_float()
+    query = (
+        select(
+            records.c.id,
+            approval["execution_id"].as_string().label("execution_id"),
+            approval["action"].as_string().label("action"),
+            approval["task"].as_string().label("task"),
+            deadline.label("expires"),
+            runs.c.data["plan"]["name"].as_string().label("name"),
+        )
+        .select_from(
+            records.join(
+                runs,
+                and_(
+                    runs.c.workspace == records.c.workspace,
+                    runs.c.kind == "executions",
+                    runs.c.id == approval["execution_id"].as_string(),
+                ),
+            )
+        )
+        .where(
+            records.c.workspace == store.workspace,
+            records.c.kind == "approvals",
+            approval["status"].as_string() == "pending",
+            deadline > time.time(),
+            runs.c.data["status"].as_string() == "waiting",
+        )
+    )
+    with engine.connect() as db:
+        total = db.scalar(select(func.count()).select_from(query.subquery()))
+        rows = db.execute(query.order_by(deadline, records.c.sequence).limit(limit).offset(offset))
+        return {"total": total, "items": [dict(row) for row in rows.mappings()]}

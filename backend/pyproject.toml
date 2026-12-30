@@ -17,6 +17,14 @@ dependencies = [
     "sqlalchemy==2.1.10",
     "uvicorn[standard]==0.58.0",
 ]
+
+[project.optional-dependencies]
+worker = [
+    "celery[redis]==5.7.0",
+]
+crew = [
+    "crewai==1.6.1",
+]
 [tool.pytest.ini_options]
 pythonpath = ["."]
 [tool.ruff]

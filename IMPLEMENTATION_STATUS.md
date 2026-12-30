@@ -4,9 +4,10 @@ Local development release. The full specification remains in progress.
 
 | Area | Status | Evidence or remaining work |
 |---|---|---|
-| FastAPI, SQLite and LangGraph | Tested | Loopback startup on macOS ARM64. Python 3.12. Seventeen pytest cases passed. |
-| Next.js and React Flow | Tested | Production build and strict type checking passed. Two Chromium tests passed. The first installed Document pulse, ran it, approved the report, checked download availability and opened replay. The second covered file input, fresh approvals, run comparison, ZIP download and filters. Visual graph editing needs browser coverage. |
+| FastAPI, SQLite and LangGraph | Tested | Loopback startup on macOS ARM64. Python 3.12. Nineteen pytest cases passed. |
+| Next.js and React Flow | Tested | Production build and strict type checking passed. Four Chromium tests passed. The first installed Document pulse, ran it, approved the report, checked download availability and opened replay. The second covered file input, fresh approvals, run comparison, ZIP download and filters. Additional checks covered saved dashboard selection, approval navigation, connection testing and tab isolation. Visual graph editing needs browser coverage. |
 | Agent and team creation | Tested | Local text operations in sequential, parallel, hierarchical, consensus, debate and dynamic graphs. These tests exercise routing, not model judgment. |
+| Approval inbox | Tested | Deadline ordering, pagination, workspace isolation and approval resolution after 1,010 newer records verified on SQLite. |
 | Planning | In progress | Deterministic role decomposition and DAG validation. No adaptive model-driven replanning or live reassignment. |
 | Governance | Tested in part | Modified approval, duplicate approval, rejection, viewer permissions, workspace isolation and tool call limits covered. Cancellation races, recovery, hosted roles and broader adversarial scenarios need more tests. A simulated model request to an unauthorized tool was blocked. |
 | Communication and artifacts | Tested | Six-word example produced three tool calls, two messages, three blackboard entries and a Markdown download matching the result. No model usage or billing data. |

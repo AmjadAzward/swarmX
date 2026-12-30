@@ -50,6 +50,13 @@ Open the [local dashboard](http://127.0.0.1:3000/dashboard). Once the API starts
 
 You can also install the example with `make seed` while the API is running. Open **Workflows** to run it with your own text.
 
+## Manage your workspace
+
+- **Dashboard** remembers the workflow you select for each workspace in this browser. Use **Edit workflow** or **Run workflow** above the graph. Counts cover the whole workspace, including archived definitions. The recent list shows the latest five executions.
+- **Approvals** shows pending requests in deadline order. The dashboard shows the first three. Choose **Review** to open the run and inspect the exact request before acting. The sidebar badge refreshes every eight seconds while the workspace is open.
+- **Settings** lets you test a connection before saving. A successful test shows the workspace and role. **Connect** checks again before changing the active connection. An already open tab keeps its workspace until reload. Use **Forget key** to clear a hosted session key.
+- **Check system** in Settings displays API host memory, Python and Node versions, database type, worker configuration and available Ollama models. It does not send an inference request.
+
 ## Workspace gallery
 
 Select a screenshot to open it at full size.
@@ -203,6 +210,8 @@ flowchart LR
 | Command | Purpose |
 | --- | --- |
 | `make setup` | Install the lightweight backend and frontend from lockfiles. |
+| `make doctor` | Check local configuration offline without printing secrets or testing credentials. |
+| `make doctor-docker` | Check Docker CLI availability and authentication settings from the development environment. |
 | `make dev` | Start the local web app and API. |
 | `make seed` | Install Document pulse through the running API. |
 | `make migrate` | Apply database migrations. |

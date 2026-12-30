@@ -2,6 +2,9 @@ name: SwarmX
 on: [push, pull_request]
 permissions:
   contents: read
+concurrency:
+  group: swarmx-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -17,8 +20,9 @@ jobs:
       - run: make build
       - run: cd frontend && npx playwright install --with-deps chromium
       - run: |
-          (cd backend && uv run uvicorn app.main:app) &
-          (cd frontend && npm start) &
+          (cd backend && exec .venv/bin/uvicorn app.main:app) & api=$!
+          (cd frontend && exec node_modules/.bin/next start -H 127.0.0.1) & web=$!
+          trap 'kill "$api" "$web" || true' EXIT
           curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8000/api/v1/health
           curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:3000/
           cd frontend && npm test

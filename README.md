@@ -1,91 +1,114 @@
 <div align="center">
-<img src="frontend/app/icon.svg" alt="" width="68">
 
-# SwarmX
+<a href="#run-your-first-workflow"><img src="docs/assets/banner.svg" alt="SwarmX — Individual intelligence. Collective power." width="100%" /></a>
 
-**Individual intelligence. Collective power.**
+[**Quick start**](#quick-start) · [Run your first workflow](#run-your-first-workflow) · [Workspace gallery](#workspace-gallery) · [Compare two runs](#compare-two-runs) · [**Python and CLI**](#python-and-cli) · [Deployment](#docker-compose)
 
-[![SwarmX CI](https://github.com/AmjadAzward/swarmX/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/AmjadAzward/swarmX/actions/workflows/test.yml)
-[![License MIT](https://img.shields.io/badge/license-MIT-8b5cf6)](LICENSE)
-![Python](https://img.shields.io/badge/Python-3.12-3776AB)
-![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6)
+[![Next.js 16](https://img.shields.io/badge/Next.js-16-101936?style=for-the-badge&logo=nextdotjs&logoColor=white)](frontend/app)
+[![TypeScript 5.9](https://img.shields.io/badge/TypeScript-5.9-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](frontend/tsconfig.json)
+[![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white)](backend/pyproject.toml)
+[![FastAPI 0.170](https://img.shields.io/badge/FastAPI-0.170-087A72?style=for-the-badge&logo=fastapi&logoColor=white)](backend/app/main.py)
 
-[Quickstart](#run-locally) · [Integrations](#configure-integrations) · [Python & CLI](#python-and-cli) · [Docker](#docker-compose) · [Feature status](IMPLEMENTATION_STATUS.md)
+[![LangGraph 1.3](https://img.shields.io/badge/LangGraph-1.3-6245B5?style=for-the-badge)](backend/app/runtime.py)
+[![React Flow 12](https://img.shields.io/badge/React_Flow-12-285576?style=for-the-badge)](frontend/app/Network.tsx)
+[![MCP Streamable HTTP](https://img.shields.io/badge/MCP-Streamable_HTTP-087A72?style=for-the-badge)](backend/app/tools.py)
+[![MIT license](https://img.shields.io/badge/License-MIT-6545BB?style=for-the-badge)](LICENSE)
 
 </div>
 
-Build a team, connect its tasks and supervise execution from a live graph. SwarmX runs locally with Next.js, React Flow, FastAPI, LangGraph and SQLite. See [implementation status](IMPLEMENTATION_STATUS.md) for coverage against [the specification](info.md).
+# SwarmX
 
-![Local document workflow awaiting approval](docs/command-center.png)
+**SwarmX** is a self-hosted workspace for building and supervising AI agent teams, created by [Amjad Azward](https://github.com/AmjadAzward). Connect tasks on a canvas, decide which tools each agent can use, and pause a run for human review. When a result looks surprising, follow the recorded handoffs back to the input that produced it.
 
-## How it works
+The first workflow runs entirely on your CPU with SQLite and three local text operations. You can try planning, parallel execution, approvals and replay without a model download, API key or cloud account.
 
-An execution keeps its own copy of the plan and agent settings. Follow each handoff on the canvas, inspect the data behind an approval, then replay the recorded events without calling the tools again.
+[![SwarmX dashboard showing the Document pulse workflow and two recorded executions](docs/assets/dashboard.png)](docs/assets/dashboard.png)
 
-```mermaid
-flowchart LR
-  UI[Next.js + React Flow] <-->|REST and live events| API[FastAPI]
-  SDK[Python client and CLI] --> API
-  API --> G[LangGraph scheduler]
-  G --> P{Policy and budgets}
-  P --> M[Model providers]
-  P --> T[Local operations]
-  P --> H[Human review]
-  H --> MCP[MCP tools]
-  G --> D[(Run history and artifacts)]
-```
+## Quick start
 
-| Goal | Where to start |
-| --- | --- |
-| Run independent analyses at once | Choose a parallel team or draw separate branches |
-| Review conflicting proposals | Assign a lead in consensus or debate mode |
-| Control external actions | Limit tools on the agent and workflow, then review individual MCP requests |
-| Diagnose a failure | Inspect task states, event payloads and usage in Command center |
-| Compare approaches | Run the same objective twice and apply one reference in Benchmarks |
-
-## Run locally
-
-Install [uv](https://docs.astral.sh/uv/), Node.js 24 or later, npm and Make. Python 3.12 is selected in backend. No GPU, local model or cloud account is needed for document processing.
+Install [uv](https://docs.astral.sh/uv/), **Node.js 24 with npm**, and **Make**. Setup selects Python 3.12. Cloning the private repository requires GitHub access.
 
 ```sh
+git clone https://github.com/AmjadAzward/swarmX.git
+cd swarmX
 make setup
 make dev
 ```
 
-Open [the dashboard](http://127.0.0.1:3000/dashboard). Choose **Install & open Document pulse**, enter “Every word counts. Every word matters.” and preview the plan. Start execution, inspect the two branches, then approve the report. The text analysis counts six words. Download the Markdown or replay the timeline.
+Open the [local dashboard](http://127.0.0.1:3000/dashboard). Once the API starts, you can also open the [interactive API reference](http://127.0.0.1:8000/docs) and [health check](http://127.0.0.1:8000/api/v1/health).
 
-- **Agents** lets you select a built-in operation or configure a model. Local agents execute their operation directly and ignore natural-language instructions.
-- **Teams** runs members in selection order or according to a strategy. Grant required tools again at team level. Hierarchical execution requires delegation on the leader.
-- **Workflows** lets you add nodes, connect output ports to input ports and double-click edges to disconnect. Select a node to set an approval or input condition. Save, then run.
-- **Evaluations** checks a literal reference against recorded results. **Benchmarks** compares runs with identical input. A match alone cannot establish factual accuracy.
+> [!IMPORTANT]
+> Local mode assumes one trusted user. Keep both services on loopback. Workspace names organize projects without authenticating users. Execution history can retain inputs and outputs after you delete a source document.
 
-## Revise and compare a run
+## Run your first workflow
 
-1. Choose **Load text file** on the run form to import UTF-8 text, Markdown, CSV, JSON, JSONL or logs. The browser loads the contents into the editable input. The limit is 16,000 characters and 64,000 bytes. Previewing or starting sends the input to the API.
-2. Open **Executions** and filter recent runs by status, runtime or search text. Open a finished run and choose **Edit and rerun**. SwarmX keeps the original and loads the latest saved configuration.
-3. Edit the input and choose **Preview plan**. Review the current agents, permissions and budgets before starting. If the configuration changes, preview again. Starting can repeat external actions and incur charges. Each run needs its own approvals.
-4. Open **Compare runs** to see both outputs, elapsed time, call counts, budget tokens and estimated costs where available. A rerun selects its original automatically. Highlights identify lines absent from the other output. Reordered lines and duplicate counts are not highlighted.
-5. Choose **Download ZIP** to export the execution snapshot, event history in JSON Lines format, artifact manifest and available Markdown files. Artifact contents are checked against their stored hashes. The archive can contain private inputs, prompts and results. Keep it in a trusted location.
+1. On **Dashboard**, choose **Install & open Document pulse**.
+2. Enter `Every word counts. Every word matters.` and choose **Preview plan**. The text analyst counts words while the keyword analyst measures word frequency. The report builder depends on both.
+3. Choose **Start execution**. Select each analyst on the graph to inspect its output.
+4. Review the report builder’s assignment and choose **Approve**. SwarmX combines both results into a Markdown report.
+5. Choose **Download** to save the report or **Replay** to inspect the recorded timeline. Moving the replay slider never calls a model or tool.
 
-## Optional runtimes and integrations
+You can also install the example with `make seed` while the API is running. Open **Workflows** to run it with your own text.
 
-[Set up Apple on-device inference, CrewAI, distributed workers, isolated Python and fixed service connectors](docs/extensions.md). The default installation runs LangGraph locally. The optional CrewAI adapter supports sequential teams.
+## Workspace gallery
 
-## Configure integrations
+Select a screenshot to open it at full size.
 
-Create an ignored .env in the repository root and restart the API. Use OPENAI_API_KEY, ANTHROPIC_API_KEY, GEMINI_API_KEY, GROQ_API_KEY or OPENROUTER_API_KEY. Alternatively run Ollama separately or set CUSTOM_URL and optionally CUSTOM_API_KEY for an OpenAI-compatible service. Include the API version path in custom URLs. Discover models under Providers and choose a model ID the endpoint supports. Paid calls may incur charges. Optional SWARM_PRICES is JSON keyed by provider/model with input and output USD per million tokens, source and effective date. Reservations are estimates.
+| **Workflow editor** | **Approval request** |
+| --- | --- |
+| [![Two parallel analysis nodes feeding the report builder](docs/assets/editor.png)](docs/assets/editor.png) | [![Report builder settings with Reject and Approve controls](docs/assets/approval.png)](docs/assets/approval.png) |
+| Drag between ports to connect tasks. Select a node to edit its assignment or require approval. | Inspect the agent, request and expiration time before deciding whether to continue. |
+| **Completed execution** | **Run comparison** |
+| [![Completed Document pulse graph with the Markdown deliverable below it](docs/assets/execution.png)](docs/assets/execution.png) | [![Side-by-side word counts and highlighted differences in two reports](docs/assets/comparison.png)](docs/assets/comparison.png) |
+| Inspect the completed branches, download the report or return to the original input. | Compare elapsed time, calls and differences between two recorded outputs. |
 
-For [MCP](https://github.com/modelcontextprotocol/python-sdk), register only trusted Streamable HTTP destinations on the server. For example, replace the endpoint and tool in this configuration before enabling it.
+## Compare two runs
 
-```dotenv
-SWARM_MCP='{"catalog":{"enabled":false,"url":"https://example.invalid/mcp","tools":["lookup"]}}'
-```
+Open the completed execution and choose **Edit and rerun**. Append ` Every word helps.` to the original input. Preview the current configuration, start the new run and approve the report again. Choose **Compare runs** to see the original alongside the revision.
 
-Use MCP_CATALOG_TOKEN for bearer authentication. Discover capabilities in MCP servers. Grant mcp.catalog.lookup to an agent and its group. External calls require review. Never paste credentials into prompts, documents or tool inputs.
+The two executions in the gallery produced these results.
+
+| Measurement | Original | Revised |
+| --- | ---: | ---: |
+| Words | 6 | 9 |
+| Unique words | 4 | 5 |
+| Characters, including spaces and punctuation | 38 | 56 |
+| Occurrences of “every” | 2 | 3 |
+| Tool calls | 3 | 3 |
+| Model calls | 0 | 0 |
+
+Only “helps” was new to the vocabulary. The [local text tools](backend/app/tools.py) count words without regard to case. The keyword list includes up to 12 terms longer than three characters.
+
+<details>
+<summary><strong>Use your own files, find earlier runs and export results</strong></summary>
+
+- **Load text file** accepts UTF-8 text, Markdown, CSV, JSON, JSONL and logs. The editable input accepts up to 16,000 characters and 64,000 bytes. Previewing or starting sends the input to the API.
+- **Executions** filters recent runs by status, runtime, name, input, ID, strategy or error.
+- **Edit and rerun** uses the latest saved configuration. A change after preview requires another review. Starting again can repeat external actions and incur charges. Approvals belong to one execution.
+- **Compare runs** highlights lines present in only one output. It does not flag changes in line order or duplicate counts. Cost figures are estimates where pricing is configured.
+- **Download ZIP** includes the execution snapshot, JSON Lines event history, artifact manifest and available Markdown files. SwarmX checks artifact hashes before export. Keep archives private because they may contain prompts and sensitive data.
+
+</details>
+
+<details>
+<summary><strong>Choose a team strategy and set permissions</strong></summary>
+
+| Goal | Starting point |
+| --- | --- |
+| Pass a draft from writer to editor | Use a sequential team. Members run in selection order. |
+| Collect independent analyses | Use a parallel team or draw separate branches. |
+| Delegate work to specialists | Choose hierarchical execution and enable delegation on the leader. |
+| Compare proposals or revise a draft | Choose consensus for a lead review or debate for a critique and revision. |
+| Pick a member based on the objective | Choose dynamic routing for keyword matching against responsibilities. |
+| Check outputs against a reference | Use **Evaluations** for literal matches or **Benchmarks** for runs with identical inputs. A match alone cannot establish factual accuracy. |
+
+In **Agents**, select a built-in operation or configure a model. Local agents execute their selected operation directly and ignore natural-language instructions. Grant required tools to both the agent and its team or workflow. In **Workflows**, double-click an edge to disconnect it and select a task to set an input condition.
+
+</details>
 
 ## Python and CLI
 
-From the repository root with the API running, install the client into a virtual environment.
+Install the [Python client](sdk/python) from the repository root while the API is running.
 
 ```sh
 uv venv .venv
@@ -96,7 +119,7 @@ swarmx workflows list
 swarmx approvals list
 ```
 
-This example creates a local text processor, runs it and prints the recorded result.
+Run this example in the activated environment to create a local agent and count three words.
 
 ```python
 from swarmx import SwarmXClient
@@ -111,7 +134,7 @@ result = client.executions.wait(run.id)
 print(result.status, result.get("result"))
 ```
 
-Waiting returns when a run pauses for review. Inspect pending approvals before deciding. Set SWARM_URL, SWARM_KEY and SWARM_WORKSPACE for a different connection.
+The wait call also returns when a run pauses for review. Inspect pending requests before approving. Replace the IDs below with IDs from your workspace. For another connection, set `SWARM_URL`, `SWARM_KEY` and `SWARM_WORKSPACE`.
 
 ```sh
 swarmx run --team TEAM_ID --objective "Review the supplied notes"
@@ -120,33 +143,109 @@ swarmx approvals approve APPROVAL_ID
 swarmx artifacts download ARTIFACT_ID
 ```
 
-## Docker Compose
+## Configure integrations
 
-The two-container profile is experimental. Stop local services first. Copy [.env.example](.env.example) to .env if you do not already have one. Replace REPLACE_ME with the output of `openssl rand -hex 32`. Keep the key private. Run `make docker-up`, open [Settings](http://127.0.0.1:3000/settings) and enter that key. The API stores data in the workspace volume. Use `make docker-down` to stop the services and keep the volume.
+The default installation runs LangGraph locally. To use a model, configure the backend in an ignored `.env` file at the repository root, restart the API and choose **Discover** under **Providers**. Select a model ID returned by your endpoint.
 
-## Development
+| Provider | Configuration |
+| --- | --- |
+| OpenAI, Anthropic, Gemini | `OPENAI_API_KEY`, `ANTHROPIC_API_KEY` or `GEMINI_API_KEY` |
+| Groq, OpenRouter | `GROQ_API_KEY` or `OPENROUTER_API_KEY` |
+| Ollama | Start Ollama separately. Override `OLLAMA_URL` if needed. |
+| OpenAI-compatible endpoint | Set `CUSTOM_URL` including the API version path and optionally `CUSTOM_API_KEY`. |
+| Apple Foundation Models | On supported Apple silicon Macs with macOS 26, Swift and Apple Intelligence available, select `apple` and `system-default`. |
 
-The backend stores local records and artifact files under backend/.swarmx. Run one API process. Start the services manually in separate terminals with `cd backend && uv run uvicorn app.main:app` and `cd frontend && npm run dev`. The API initializes tables on startup. See [OpenAPI](http://127.0.0.1:8000/docs).
+> [!NOTE]
+> External providers may receive your inputs and charge for usage. Optional `SWARM_PRICES` accepts JSON keyed by `provider/model` with `input` and `output` rates in USD per million tokens, a source and an effective date. Budget reservations are estimates.
 
-```sh
-make test
-make build
-# With both services running
-make verify-system
-curl http://127.0.0.1:8000/api/v1/health
-cd frontend && npx playwright install chromium && npm test
+<details>
+<summary><strong>Connect an MCP server</strong></summary>
+
+Register only trusted Streamable HTTP endpoints. Replace the example endpoint and tool before enabling this entry in `.env`.
+
+```dotenv
+SWARM_MCP='{"catalog":{"enabled":false,"url":"https://example.invalid/mcp","tools":["lookup"]}}'
 ```
 
-Keep local mode on loopback. Local workspace names organize data without authenticating users. The experimental hosted mode accepts SWARM_KEYS as a JSON map of random bearer keys (at least 24 characters) to objects with workspace and role fields. Allowed roles are owner, developer, operator, reviewer and viewer. Set SWARM_ORIGINS explicitly and set NEXT_PUBLIC_API_URL before building the web app. Use HTTPS. Public deployment needs further security review. Execution history contains inputs and outputs. Deleting a document does not remove prior execution records.
+Use `MCP_CATALOG_TOKEN` for bearer authentication. Restart the API and discover capabilities under **MCP servers**. Allow `mcp.catalog.lookup` on the agent and its team or workflow. External calls require approval. Keep credentials out of prompts, documents and tool inputs.
 
-Contributions should include scoped tests, setup notes and no private data. Original code © 2026 Amjad Azward under [MIT](LICENSE). Dependencies retain their own licenses.
+</details>
 
+See [optional execution services](docs/extensions.md) for live model checks, sequential CrewAI teams, Redis and Celery workers, isolated Python execution and fixed service connectors.
 
-## Troubleshooting and contributions
+## Architecture
 
-- **Offline dashboard** — check the API health URL, the selected workspace and the allowed browser origin. Restart the API after editing .env.
-- **Rejected plan** — check for missing agent IDs, cycles, archived records or a local operation missing from the workflow allowlist.
-- **Waiting execution** — inspect Approvals before retrying. A newly started run can repeat external actions.
-- **Missing model** — verify the provider environment variable and use Discover. The local tools work independently of model services.
+```mermaid
+flowchart LR
+  UI[Next.js workspace] <-->|REST and live events| API[FastAPI]
+  SDK[Python SDK and CLI] --> API
+  API --> R[LangGraph or sequential CrewAI]
+  R --> P{Policy and budgets}
+  P --> L[Local operations and models]
+  P --> W[Optional Redis and Celery workers]
+  P --> H[Human review]
+  H --> T[MCP, connectors and sandbox]
+  R --> DB[(Run history and artifacts)]
+```
 
-Open a focused pull request with a reproducible example and the relevant test results. Priorities include stronger recovery tests, provider interoperability and deployment validation. See [the delivery tracker](IMPLEMENTATION_STATUS.md) for remaining work.
+| Layer | Implementation |
+| --- | --- |
+| [Workspace](frontend/app) | Next.js App Router, React, TypeScript, React Flow and Recharts |
+| [API](backend/app/main.py) | FastAPI, Pydantic, REST and server-sent events |
+| [Execution](backend/app/runtime.py) | LangGraph, optional [CrewAI](backend/app/crew.py), task dependencies and checkpoints |
+| [Permissions](backend/app/session.py) | Tool allowlists, approvals, timeouts and execution budgets |
+| [Storage](backend/app/store.py) | SQLAlchemy, SQLite by default, Alembic migrations and filesystem artifacts |
+
+## Setup options and testing
+
+[![SwarmX CI](https://github.com/AmjadAzward/swarmX/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/AmjadAzward/swarmX/actions/workflows/test.yml)
+
+| Command | Purpose |
+| --- | --- |
+| `make setup` | Install the lightweight backend and frontend from lockfiles. |
+| `make dev` | Start the local web app and API. |
+| `make seed` | Install Document pulse through the running API. |
+| `make migrate` | Apply database migrations. |
+| `make verify-system` | Check the running API’s hardware and local provider report. |
+| `make test` | Run backend tests and TypeScript checks. |
+| `make build` | Build the production frontend. |
+| `cd frontend && npx playwright install chromium && npm test` | Exercise both running services in Chromium. |
+
+To start the services separately, run `cd backend && uv run uvicorn app.main:app` and `cd frontend && npm run dev` in separate terminals. Use one API process. The API initializes tables at startup and stores local records and artifacts in `backend/.swarmx`.
+
+## Docker Compose
+
+Stop local services first. If you do not already have a root `.env`, copy [.env.example](.env.example) to `.env`. Replace `REPLACE_ME` with the output of `openssl rand -hex 32`. Keep that key private.
+
+```sh
+make docker-up
+docker compose logs -f api
+```
+
+Open [Settings](http://127.0.0.1:3000/settings) and enter the key. Run `make docker-down` to stop the services and retain the workspace volume. For the [distributed profile](docs/extensions.md#distributed-execution), use `make workers-up` and `make workers-down` instead.
+
+<details>
+<summary><strong>Hosted access and troubleshooting</strong></summary>
+
+Hosted mode is experimental. Set `SWARM_KEYS` to a JSON map of random bearer keys of at least 24 characters to objects with `workspace` and `role` fields. Roles are `owner`, `developer`, `operator`, `reviewer` and `viewer`. Set `SWARM_ORIGINS` explicitly and configure `NEXT_PUBLIC_API_URL` before building the frontend. Use HTTPS. Public deployment needs further security review.
+
+| Symptom | What to check |
+| --- | --- |
+| Dashboard offline | Check the [health endpoint](http://127.0.0.1:8000/api/v1/health), workspace and browser origin. Restart the API after editing `.env`. |
+| Rejected plan | Look for missing agent IDs, cycles, archived records or a missing tool grant. |
+| Waiting execution | Inspect **Approvals** before retrying. A fresh execution can repeat external actions. |
+| Missing model | Verify the provider configuration and choose **Discover**. Local text operations work independently of model services. |
+
+</details>
+
+## Documentation and roadmap
+
+- [Implementation status](IMPLEMENTATION_STATUS.md) tracks tested features, unverified integrations and remaining work against the [project specification](info.md).
+- [Extensions guide](docs/extensions.md) covers additional services, their permissions and deployment limits.
+- [GitHub Actions](https://github.com/AmjadAzward/swarmX/actions/workflows/test.yml) runs application and container checks. The [workflow file](.github/workflows/test.yml) lists the commands.
+
+Contributions are welcome. Include a reproducible example, setup notes and relevant test results in a focused pull request. Keep private data out of fixtures and screenshots. Current priorities include recovery testing, provider interoperability and deployment validation.
+
+## License
+
+Original SwarmX code © 2026 [Amjad Azward](https://github.com/AmjadAzward), released under the [MIT License](LICENSE). Third-party dependencies retain their own licenses.

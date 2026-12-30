@@ -205,6 +205,19 @@ export default function Monitor({
               <Square /> Cancel
             </button>
           )}
+          {r.finished && (
+            <button
+              title="Contains inputs, configuration, events and artifacts"
+              onClick={() =>
+                request("executions/" + id + "/bundle")
+                  .then((res) => res.blob())
+                  .then((blob) => save("swarmx-" + id + ".zip", blob))
+                  .catch(notify)
+              }
+            >
+              <Download /> Download ZIP
+            </button>
+          )}
           <button onClick={() => save(id + ".json", { run: r, events })}>
             <Download /> Export
           </button>

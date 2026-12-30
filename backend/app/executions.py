@@ -1,5 +1,9 @@
 import asyncio
 import hashlib
+from tempfile import SpooledTemporaryFile
+from zipfile import ZipFile, ZIP_DEFLATED
+from starlette.background import BackgroundTask
+from .store import engine, records
 import json
 import time
 from typing import Literal, Annotated
@@ -165,3 +169,43 @@ async def remove_artifact(id: str, store: DB):
     (root / store.get("artifacts", id)["path"]).unlink(missing_ok=True)
     store.remove("artifacts", id)
     return {"deleted": id}
+
+
+@router.get("/executions/{id}/bundle")
+def bundle(id: str, store: DB):
+    run = store.get("executions", id)
+    if run["status"] not in terminal:
+        raise HTTPException(409, "Wait until execution finishes before exporting")
+    file = SpooledTemporaryFile(max_size=4 * 1024 * 1024, mode="w+b")
+    try:
+        with ZipFile(file, "w", compression=ZIP_DEFLATED) as archive:
+            archive.writestr("execution.json", json.dumps(run, indent=2))
+            with archive.open("events.jsonl", "w") as log, engine.connect() as db:
+                query = store.query("events/" + id).order_by(records.c.sequence)
+                for event in db.scalars(query.execution_options(yield_per=50)):
+                    log.write((json.dumps(event) + "\n").encode())
+            with engine.connect() as db:
+                query = store.query("artifacts").where(
+                    records.c.data["execution_id"].as_string() == id
+                )
+                artifacts = list(db.scalars(query))
+            for artifact in artifacts:
+                try:
+                    content = (root / artifact["path"]).read_bytes()
+                except FileNotFoundError:
+                    raise HTTPException(409, "Artifact file is missing") from None
+                if hashlib.sha256(content).hexdigest() != artifact["sha256"]:
+                    raise HTTPException(409, "Artifact integrity check failed")
+                artifact["filename"] = "artifacts/" + artifact["id"] + ".md"
+                archive.writestr(artifact["filename"], content)
+            archive.writestr("manifest.json", json.dumps(artifacts, indent=2))
+        file.seek(0)
+        return StreamingResponse(
+            iter(lambda: file.read(65536), b""),
+            media_type="application/zip",
+            headers={"Content-Disposition": f'attachment; filename="swarmx-{id}.zip"'},
+            background=BackgroundTask(file.close),
+        )
+    except Exception:
+        file.close()
+        raise

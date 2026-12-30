@@ -217,3 +217,78 @@ def test_rerun_and_bundle(api):
     assert api.get("executions/" + rid).json() == first
     (root / artifact["path"]).write_bytes(b"unexpected")
     assert api.get(export).status_code == 409
+
+
+def test_large_dashboard_and_inbox(api):
+    from app.store import Store, engine, records
+    from sqlalchemy import insert
+
+    store = Store(api.headers["X-Workspace"])
+    flow = api.post("seed", json={}).json()
+
+    def launch(text):
+        rid = api.post("executions", json={"workflow_id": flow["id"], "objective": text}).json()[
+            "id"
+        ]
+        until(api, rid, "waiting")
+        return rid
+
+    first = launch("private objective")
+    second = launch("second run")
+    with engine.begin() as db:
+        db.execute(
+            insert(records),
+            [
+                {
+                    "workspace": store.workspace,
+                    "kind": kind,
+                    "id": uid(),
+                    "sequence": time.time_ns(),
+                    "data": {"execution_id": "unrelated", "status": "used"},
+                }
+                for kind, n in [("approvals", 1010), ("agents", 101)]
+                for _ in range(n)
+            ],
+        )
+    summary = api.get("dashboard").json()
+    assert summary["counts"]["agents"] == 104
+    assert len(summary["agents"]) == 3
+    assert [run["id"] for run in summary["recent"]] == [second, first]
+    assert "private objective" not in str(summary)
+    inbox = api.get("approval-inbox?limit=1").json()
+    assert inbox["total"] == 2
+    item = inbox["items"][0]
+    assert item["execution_id"] == first and "params" not in item
+    assert api.get("approval-inbox?limit=1&offset=1").json()["items"][0]["execution_id"] == second
+    assert api.get("approval-inbox", headers={"X-Workspace": "outside"}).json()["total"] == 0
+    assert (
+        api.get(f"executions/{first}/approvals", headers={"X-Workspace": "outside"}).status_code
+        == 404
+    )
+    assert api.get(f"executions/{first}/approvals").json()[0]["id"] == item["id"]
+    assert api.post("approvals/" + item["id"] + "/approve", json={}).is_success
+    until(api, first)
+    assert api.get("approval-inbox").json()["total"] == 1
+    api.post(f"executions/{second}/cancel", json={})
+    assert api.get("approval-inbox").json()["total"] == 0
+
+
+def test_doctor():
+    from app.doctor import check
+
+    assert check({}) == []
+    assert check({}, docker=True)
+    secret = "example-private-value"
+    messages = check(
+        {
+            "SWARM_KEYS": secret,
+            "SWARM_PRICES": '{"model":{"input":-1}}',
+            "SWARM_WORKERS": "0",
+            "CUSTOM_URL": "file:///tmp",
+        }
+    )
+    assert len(messages) == 4 and secret not in str(messages)
+    assert not check(
+        {"SWARM_KEYS": '{"abcdefghijklmnopqrstuvwxyz":{"role":"owner","workspace":"lab"}}'},
+        docker=True,
+    )

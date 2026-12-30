@@ -233,15 +233,81 @@ export function Usage({ rows }: { rows: Row[] }) {
   );
 }
 export function Settings() {
+  const [busy, setBusy] = useState(false);
+  const [feedback, setFeedback] = useState("");
+  const [error, setError] = useState("");
+  const [workspace, setWorkspace] = useState(
+    localStorage.getItem("workspace") || "local",
+  );
+  const [key, setKey] = useState(sessionStorage.getItem("key") || "");
+  function reset() {
+    setFeedback("");
+    setError("");
+  }
+  async function check(save: boolean) {
+    reset();
+    if (!/^[a-zA-Z0-9_-]{1,48}$/.test(workspace)) {
+      setError(
+        "Use 1–48 letters, digits, underscores or hyphens for the workspace.",
+      );
+      return;
+    }
+    setBusy(true);
+    try {
+      const response = await fetch(base + "health", {
+        headers: {
+          "X-Workspace": workspace,
+          ...(key ? { Authorization: "Bearer " + key } : {}),
+        },
+        redirect: "error",
+        cache: "no-store",
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!response.ok)
+        throw Error(
+          response.status === 401
+            ? "API key rejected or required. Check the server configuration."
+            : response.status === 403
+              ? "This origin or role is blocked. Check SWARM_ORIGINS and your role."
+              : "Health check failed (HTTP " + response.status + ").",
+        );
+      const data = await response.json();
+      if (data.status !== "online" || !data.workspace || !data.role)
+        throw Error("Unexpected API response.");
+      if (key && !data.authenticated)
+        throw Error("This server uses local mode. Clear the key to continue.");
+      if (save) {
+        localStorage.setItem("workspace", workspace);
+        if (key) sessionStorage.setItem("key", key);
+        else sessionStorage.removeItem("key");
+        location.assign("/dashboard");
+      } else
+        setFeedback(
+          "Connected to " +
+            data.workspace +
+            " · " +
+            data.role +
+            " · " +
+            (data.authenticated ? "API key" : "local mode"),
+        );
+    } catch (e) {
+      setError(
+        e instanceof TypeError
+          ? "Cannot reach the API. Check the backend address and allowed origins."
+          : e instanceof Error
+            ? e.message
+            : "Connection failed.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
     <form
       className="panel stack"
       onSubmit={(e) => {
         e.preventDefault();
-        const data = new FormData(e.currentTarget);
-        localStorage.setItem("workspace", String(data.get("workspace")));
-        sessionStorage.setItem("key", String(data.get("key")));
-        location.assign("/dashboard");
+        check(true);
       }}
     >
       <h2>Connect to SwarmX</h2>
@@ -250,24 +316,55 @@ export function Settings() {
         Local workspace
         <input
           name="workspace"
-          defaultValue={localStorage.getItem("workspace") || "local"}
+          disabled={busy}
+          value={workspace}
+          onChange={(e) => {
+            reset();
+            setWorkspace(e.target.value);
+          }}
           required
-          pattern="[a-zA-Z0-9_\\-]{1,48}"
+          maxLength={48}
         />
       </label>
       <label>
         Hosted API key · session only
         <input
-          name="key"
           type="password"
-          defaultValue={sessionStorage.getItem("key") || ""}
+          autoComplete="off"
+          disabled={busy}
+          value={key}
+          onChange={(e) => {
+            reset();
+            setKey(e.target.value);
+          }}
         />
       </label>
       <p>
-        Hosted keys determine your workspace and role. Local names separate
-        projects on a trusted device.
+        Hosted keys select your workspace and role. Local workspace names
+        separate projects on this device.
       </p>
-      <button className="primary">Connect</button>
+      {feedback && <div role="status">{feedback}</div>}
+      {error && <div role="alert">{error}</div>}
+      <div className="row wrap">
+        <button type="button" disabled={busy} onClick={() => check(false)}>
+          Test connection
+        </button>
+        <button className="primary" disabled={busy}>
+          {busy ? "Checking…" : "Connect"}
+        </button>
+        {sessionStorage.getItem("key") && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              sessionStorage.removeItem("key");
+              location.reload();
+            }}
+          >
+            Forget key
+          </button>
+        )}
+      </div>
     </form>
   );
 }

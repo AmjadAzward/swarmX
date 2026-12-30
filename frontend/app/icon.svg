@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
+<path d="M24 5L41 15V33L24 43L7 33V15Z M7 15L41 33M7 33L41 15M24 5V43" stroke="#9c79ff" stroke-width="3"/>
+<g fill="#b7a3ff"><circle cx="24" cy="5" r="4"/><circle cx="41" cy="15" r="4"/><circle cx="7" cy="33" r="4"/><circle cx="24" cy="43" r="4"/></g>
+<g fill="#5be7ee"><circle cx="7" cy="15" r="4"/><circle cx="41" cy="33" r="4"/><circle cx="24" cy="24" r="6"/></g>
+</svg>

@@ -1,3 +1,4 @@
+import Comparison from "./Comparison";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Pause, Play, Square, Download, Check, X, History } from "lucide-react";
@@ -220,6 +221,7 @@ export default function Monitor({
         </small>
       </div>
       {r.error && <div role="alert">{r.error}</div>}
+      {r.finished && cursor === null && <Comparison run={r} />}
       <Network
         tasks={r.plan.tasks}
         agents={Object.values(r.agents)}

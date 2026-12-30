@@ -620,3 +620,19 @@ footer {
     height: 400px;
   }
 }
+.comparison > div {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr;
+  gap: 8px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.comparison b {
+  color: var(--muted);
+}
+.distinct {
+  color: #8cf5eb;
+  background: #16353a;
+}

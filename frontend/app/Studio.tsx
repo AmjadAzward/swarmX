@@ -164,7 +164,6 @@ function Workspace() {
       !!health.data &&
       (!!draft ||
         [
-          "dashboard",
           "evaluations",
           "benchmarks",
           "templates",
@@ -242,7 +241,27 @@ function Workspace() {
   }
   const rows = listing.data || [],
     lists = config.data;
-  const current = lists?.workflows.find((w) => !w.archived);
+  const preference = "swarmx.workflow." + health.data?.workspace;
+  const [chosen, chooseWorkflow] = useState("");
+  const preferred = chosen || localStorage.getItem(preference) || "";
+  const summary = useQuery<{
+    counts: Record<string, number>;
+    workflows: Row[];
+    current: Row | null;
+    agents: Row[];
+    recent: Row[];
+  }>({
+    queryKey: ["dashboard", health.data?.workspace, preferred],
+    queryFn: () =>
+      api(
+        "dashboard" +
+          (/^[a-f0-9]{32}$/.test(preferred) ? "?workflow_id=" + preferred : ""),
+      ),
+    enabled: !!health.data && name === "dashboard",
+    refetchInterval: 8000,
+    staleTime: 0,
+  });
+  const current = summary.data?.current;
   const visible = rows.filter((row) => {
     if (kind === "executions") {
       if (
@@ -261,6 +280,16 @@ function Workspace() {
     );
   });
   function dashboard() {
+    const snapshot = summary.data;
+    if (!snapshot)
+      return summary.error ? (
+        <div className="panel stack">
+          <p role="alert">{summary.error.message}</p>
+          <button onClick={() => summary.refetch()}>Retry</button>
+        </div>
+      ) : (
+        <p>Loading dashboard…</p>
+      );
     return (
       <div className="stack">
         <div className="heading">
@@ -288,25 +317,54 @@ function Workspace() {
             <button key={key} onClick={() => nav(key)}>
               <Icon />
               <span>{title(key)}</span>
-              <strong>{lists?.[key]?.length ?? "—"}</strong>
+              <strong>{snapshot.counts[key] ?? 0}</strong>
             </button>
           ))}
         </div>
         <Inbox navigate={nav} compact />
-        {current && lists ? (
+        {current ? (
           <>
             <div className="heading">
-              <h3>{current.name}</h3>
-              <button
-                onClick={() => {
-                  nav("workflows");
-                  launch(current);
-                }}
-              >
-                <Play /> Run workflow
-              </button>
+              <label>
+                Workflow
+                <select
+                  value={current.id}
+                  onChange={(e) => {
+                    localStorage.setItem(preference, e.target.value);
+                    chooseWorkflow(e.target.value);
+                  }}
+                >
+                  {snapshot.workflows.map((w) => (
+                    <option value={w.id} key={w.id}>
+                      {w.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <div className="row">
+                <button
+                  onClick={() => {
+                    nav("workflows");
+                    edit(current);
+                  }}
+                >
+                  <Edit3 /> Edit workflow
+                </button>
+                <button
+                  onClick={() => {
+                    nav("workflows");
+                    launch(current);
+                  }}
+                >
+                  <Play /> Run workflow
+                </button>
+              </div>
             </div>
-            <Network tasks={current.tasks} agents={lists.agents} />
+            <Network
+              key={current.id}
+              tasks={current.tasks}
+              agents={snapshot.agents}
+            />
           </>
         ) : (
           <div className="panel stack">
@@ -320,13 +378,13 @@ function Workspace() {
           </div>
         )}
         <h3>Recent executions</h3>
-        {lists?.executions.slice(0, 5).map((r) => (
+        {snapshot.recent.map((r) => (
           <button className="entry" key={r.id} onClick={() => open(r)}>
-            {r.plan.name} · {stamp(r.created)}
+            {r.name} · {stamp(r.created)}
             <b className={"pill " + r.status}>{r.status}</b>
           </button>
         ))}
-        {!lists?.executions.length && (
+        {!snapshot.recent.length && (
           <p>Run an agent, team or workflow to see its timeline here.</p>
         )}
       </div>

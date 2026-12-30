@@ -354,13 +354,22 @@ function Workspace() {
             <p>
               {r.description ||
                 r.role ||
-                r.strategy ||
+                (kind !== "executions" && r.strategy) ||
                 r.objective?.slice(0, 120) ||
                 r.content?.slice(0, 150) ||
                 r.effect ||
                 r.payload?.slice(0, 120) ||
                 (r.created ? stamp(r.created) : "")}
             </p>
+            {kind === "executions" && (
+              <small>
+                {stamp(r.created)} · {r.runtime || "langgraph"} · {r.strategy} ·{" "}
+                {r.finished
+                  ? (r.finished - r.created).toFixed(1) + " s"
+                  : "Active"}{" "}
+                · {r.calls} model calls · {r.tool_calls} tool calls
+              </small>
+            )}
             {kind === "providers" && (
               <small>
                 {r.configured ? "Endpoint configured" : "Credential missing"}

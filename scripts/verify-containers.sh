@@ -8,7 +8,9 @@ printf "SWARM_KEYS='{\"%s\":{\"workspace\":\"smoke\",\"role\":\"owner\"}}'\n" "$
 root=$PWD
 compose=(docker compose -p "swarmx-ci-${key:0:10}" -f docker-compose.yml -f compose.workers.yml)
 cleanup() {
+  local status=$?
   cd "$root"
+  if (( status )); then "${compose[@]}" logs --tail 40 api worker || true; fi
   "${compose[@]}" down -v || true
   rm -f .env
 }
@@ -16,7 +18,7 @@ trap cleanup EXIT
 "${compose[@]}" config --quiet
 "${compose[@]}" up -d --build redis worker api
 export SWARM_KEY="$key"
-curl -fsS --retry 20 --retry-delay 1 --retry-connrefused -H "Authorization: Bearer $key" http://127.0.0.1:8000/api/v1/health
+curl -fsS --retry 30 --retry-delay 1 --retry-all-errors -H "Authorization: Bearer $key" http://127.0.0.1:8000/api/v1/health
 PYTHONPATH=sdk/python python3 - <<'PY'
 from swarmx import SwarmXClient
 client=SwarmXClient()

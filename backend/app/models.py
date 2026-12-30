@@ -41,7 +41,7 @@ class Agent(Named):
     @model_validator(mode="after")
     def validate_agent(self):
         if self.provider == "local" and (
-            self.model not in self.tools or self.model.startswith("mcp.")
+            self.model not in self.tools or self.model.startswith(("mcp.", "connector."))
         ):
             raise ValueError("Select a permitted built-in for local processing")
         if self.output_schema is not None:

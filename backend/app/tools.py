@@ -1,4 +1,4 @@
-from . import sandbox
+from . import sandbox, connectors
 import asyncio
 import csv
 import io
@@ -87,6 +87,7 @@ def registry():
         k: {"name": k, "schema": INPUT, "approval": False, "effect": "local computation"}
         for k in HANDLERS
     }
+    items.update(connectors.registry())
     if sandbox.image():
         items["sandbox.python"] = dict(
             name="sandbox.python",
@@ -150,7 +151,9 @@ def authorize(agent, plan, name):
 async def execute(name, args):
     if name not in registry():
         raise PermissionError("Unknown tool")
-    if name.startswith("mcp."):
+    if name.startswith("connector."):
+        value = await connectors.execute(name, args)
+    elif name.startswith("mcp."):
         _, server, tool = name.split(".", 2)
         value = await remote(server, tool, args)
     else:

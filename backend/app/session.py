@@ -89,7 +89,13 @@ class Session:
             self.gate(
                 key,
                 "external tool",
-                dict(agent=agent["name"], effect=spec["effect"], target=server, call=call),
+                dict(
+                    agent=agent["name"],
+                    effect=spec["effect"],
+                    target=server,
+                    configuration=spec.get("version"),
+                    call=call,
+                ),
             )
         self.run["tool_calls"] += 1
         self.record(

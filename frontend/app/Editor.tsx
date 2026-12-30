@@ -250,7 +250,11 @@ export default function Editor({
                     }
                   >
                     {lists.tools
-                      .filter((t) => !t.name.startsWith("mcp."))
+                      .filter(
+                        (t) =>
+                          !t.name.startsWith("mcp.") &&
+                          !t.name.startsWith("connector."),
+                      )
                       .map((t) => (
                         <option key={t.name}>{t.name}</option>
                       ))}

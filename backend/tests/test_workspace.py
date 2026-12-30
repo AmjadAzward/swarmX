@@ -1,0 +1,100 @@
+import os
+import tempfile
+import time
+import pytest
+
+tmp = tempfile.TemporaryDirectory()
+os.environ.update(
+    SWARM_DATA=tmp.name, SWARM_KEYS="{}", SWARM_MCP="{}", SWARM_DENY="", SWARM_PRICES="{}"
+)
+os.environ.pop("DATABASE_URL", None)
+from fastapi.testclient import TestClient
+from app.main import app
+from app.store import uid
+
+
+@pytest.fixture
+def api():
+    with TestClient(
+        app,
+        base_url="http://testserver/api/v1/",
+        headers={"X-Workspace": uid(), "Content-Type": "application/json"},
+    ) as client:
+        yield client
+
+
+def until(api, rid, status="completed"):
+    for _ in range(250):
+        r = api.get("executions/" + rid).json()
+        if r["status"] == status:
+            return r
+        if r["status"] in ("completed", "failed", "cancelled"):
+            break
+        time.sleep(0.02)
+    raise AssertionError(str(r)[:2400])
+
+
+def test_document(api):
+    w = api.post("seed", json={}).json()
+    data = dict(workflow_id=w["id"], objective="Every word counts. Every word matters.")
+    run = api.post("executions", json=data, headers={"Idempotency-Key": "same"}).json()
+    rid = run["id"]
+    assert (
+        api.post("executions", json=data, headers={"Idempotency-Key": "same"}).json()["id"] == rid
+    )
+    until(api, rid, "waiting")
+    pending = api.get("approvals").json()[0]
+    assert not api.get("artifacts").json()
+    path = "approvals/" + pending["id"] + "/approve"
+    assert api.post(path, json={"params": {"bypass": True}}).status_code == 400
+    assert api.post(path, json={}).is_success
+    assert api.post(path, json={}).status_code == 409
+    result = until(api, rid)
+    assert '"words": 6' in result["result"] and result["tool_calls"] == 3
+    assert len(api.get("messages").json()) == 2
+    assert len(api.get("blackboard").json()) == 3
+    artifact = api.get("artifacts").json()[0]
+    url = "artifacts/" + artifact["id"] + "/download"
+    assert api.get(url).text == result["result"]
+    for p in [
+        url,
+        "executions/" + rid,
+        "executions/" + rid + "/events",
+        "approvals/" + pending["id"],
+    ]:
+        assert api.get(p, headers={"X-Workspace": "outsider"}).status_code == 404
+    assert (
+        api.post("evaluations", json=dict(executions=[rid], reference="counts")).json()["score"]
+        == 1
+    )
+    events = api.get(f"executions/{rid}/events").json()
+    assert events[-1]["type"] == "execution.completed"
+    assert (
+        "execution.completed" in api.get(f"executions/{rid}/stream?offset={len(events) - 1}").text
+    )
+
+
+def test_graph(api):
+    w = api.post("seed", json={}).json()
+    path = "workflows/" + w["id"]
+    for dep in ["t3", "absent"]:
+        w["tasks"][0]["dependencies"] = [dep]
+        assert api.patch(path, json={"tasks": w["tasks"]}).status_code == 422
+    assert api.patch(path, json={"tools": []}).status_code == 422
+    assert api.patch(path, json={"max_tasks": 1}).status_code == 422
+    assert api.patch(path, json={"max_tools": 1}).json()["version"] == 2
+    assert len(api.get(path + "/versions").json()) == 2
+    run = api.post("executions", json=dict(workflow_id=w["id"], objective="sample")).json()
+    assert until(api, run["id"], "failed")["tool_calls"] == 1
+
+
+def test_permissions(api, monkeypatch):
+    from app import access
+
+    key = uid()
+    monkeypatch.setattr(access, "KEYS", {key: {"role": "viewer", "workspace": "demo"}})
+    assert api.get("agents").status_code == 401
+    api.headers.update({"Authorization": "Bearer " + key})
+    assert api.get("health").json()["workspace"] == "demo"
+    assert api.post("seed", json={}).status_code == 403
+    assert api.get("health", headers={"Origin": "https://untrusted.invalid"}).status_code == 403

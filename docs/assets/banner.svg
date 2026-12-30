@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-labelledby="title subtitle">
+  <title id="title">SwarmX</title>
+  <desc id="subtitle">Individual intelligence. Collective power. Two parallel agents join at a human approval step.</desc>
+  <defs>
+    <linearGradient id="night" x2="1" y2=".35">
+      <stop stop-color="#0a0e1c"/><stop offset=".7" stop-color="#181637"/><stop offset="1" stop-color="#0b2033"/>
+    </linearGradient>
+    <pattern id="grid" width="23" height="23" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.3" fill="#9ca7df" opacity=".19"/>
+    </pattern>
+    <linearGradient id="wire">
+      <stop stop-color="#a78bfa"/><stop offset="1" stop-color="#51e6e6"/>
+    </linearGradient>
+    <g id="chip" fill="#141c34" stroke="currentColor" stroke-width="2">
+      <rect x="-40" y="-40" width="80" height="80" rx="20"/>
+      <circle cx="-40" r="4" fill="currentColor"/><circle cx="40" r="4" fill="currentColor"/>
+    </g>
+  </defs>
+  <rect width="1200" height="320" rx="22" fill="url(#night)"/>
+  <rect x="580" width="620" height="320" rx="22" fill="url(#grid)"/>
+  <g font-family="Inter,Arial,Helvetica,sans-serif">
+    <text x="72" y="77" font-size="15" font-weight="bold" letter-spacing="3.4" fill="#85e6e8">MULTI-AGENT ORCHESTRATION</text>
+    <text x="66" y="179" fill="#f5f6ff" font-size="100" font-weight="bold" letter-spacing="-5">Swarm<tspan fill="#ae93ff">X</tspan></text>
+    <text x="72" y="239" font-size="27" fill="#c9d2e8">Individual intelligence. Collective power.</text>
+  </g>
+  <g fill="none" stroke="url(#wire)" stroke-width="2.5">
+    <path d="M631 160H765M765 160C813 160 799 83 855 83H869M765 160C813 160 799 237 855 237H869M949 83C1009 83 986 160 1043 160H1050M949 237C1009 237 986 160 1043 160H1050M1130 160H1175"/>
+  </g>
+  <circle cx="707" cy="160" r="62" fill="#171831" stroke="#6854ad" stroke-width="2"/>
+  <g transform="translate(662 115) scale(1.875)" fill="none">
+    <path d="M24 5L41 15V33L24 43L7 33V15Z M7 15L41 33M7 33L41 15M24 5V43" stroke="#9c79ff" stroke-width="3"/>
+    <g fill="#b7a3ff"><circle cx="24" cy="5" r="4"/><circle cx="41" cy="15" r="4"/><circle cx="7" cy="33" r="4"/><circle cx="24" cy="43" r="4"/></g>
+    <g fill="#5be7ee"><circle cx="7" cy="15" r="4"/><circle cx="41" cy="33" r="4"/><circle cx="24" cy="24" r="6"/></g>
+  </g>
+  <g stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="4">
+    <g transform="translate(909 83)" color="#b198ff"><use xlink:href="#chip"/><path d="M-14 13V-2M0 13V-16M14 13V-8" stroke="#b198ff"/></g>
+    <g transform="translate(909 237)" color="#54d5f5"><use xlink:href="#chip"/><path d="M-16 -11H16M-16 0H16M-16 11H5" stroke="#54d5f5"/></g>
+    <g transform="translate(1090 160)" color="#53e2c3"><use xlink:href="#chip"/><path d="M-15 0L-4 11 16 -11" stroke="#53e2c3"/></g>
+  </g>
+</svg>

@@ -686,14 +686,13 @@ function Workspace() {
                 approval: i === 2,
               }))}
               agents={["Text analyst", "Keyword analyst", "Report builder"].map(
-                (name, i) =>
-                  ({
-                    id: String(i),
-                    name,
-                    model: ["text.metrics", "text.keywords", "markdown.report"][
-                      i
-                    ],
-                  }) as Row,
+                (name, i) => ({
+                  id: String(i),
+                  name,
+                  model: ["text.metrics", "text.keywords", "markdown.report"][
+                    i
+                  ],
+                }),
               )}
             />
           </div>

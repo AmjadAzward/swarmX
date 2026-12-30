@@ -22,7 +22,7 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
-import { Row, Task, Data, notify } from "./client";
+import { Task, Data, notify } from "./client";
 
 function Card({ data, selected }: NodeProps) {
   const { label, sub, status, gate, index } = data as Data;
@@ -74,7 +74,7 @@ export default function Network({
   change,
 }: {
   tasks: Task[];
-  agents: Row[];
+  agents: (Data & { id: string; name: string })[];
   states?: Data;
   change?: (t: Task[]) => void;
 }) {

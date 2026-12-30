@@ -1,0 +1,148 @@
+import asyncio
+import json
+import time
+from typing import Literal, Annotated
+from fastapi import APIRouter, Depends, Request, HTTPException, Query
+from fastapi.responses import FileResponse, StreamingResponse
+from .access import db
+from .store import Store, root
+from .models import Run
+from .planning import plan
+from .runtime import control, start, Execution, jobs, terminal
+
+router = APIRouter()
+DB = Annotated[Store, Depends(db)]
+
+
+@router.post("/plans")
+async def preview(data: Run, store: DB):
+    return plan(store, data)
+
+
+@router.post("/executions")
+async def launch(data: Run, store: DB, request: Request):
+    key = request.headers.get("idempotency-key")
+    if key:
+        for run in store.list("executions", 500):
+            if run.get("dedupe") == key:
+                if run["request"] != data.model_dump():
+                    raise HTTPException(409, "Key already used")
+                return run
+    return start(store, data, dedupe=key)
+
+
+@router.post("/agents/{id}/test")
+@router.post("/workflows/{id}/execute")
+async def test(id: str, data: dict, store: DB, request: Request):
+    field = "agent_id" if request.url.path.endswith("/test") else "workflow_id"
+    return start(store, Run(objective=data.get("objective"), **{field: id}))
+
+
+@router.post("/executions/{id}/{action}")
+async def manage(id: str, action: Literal["pause", "resume", "cancel"], store: DB):
+    return control(store, id, action)
+
+
+@router.post("/emergency-stop")
+async def stop(store: DB):
+    ids = [r["id"] for r in store.list("executions", 10000) if r["status"] not in terminal]
+    for id in ids:
+        control(store, id, "cancel")
+    return ids
+
+
+@router.get("/executions/{id}/events")
+async def events(id: str, store: DB, offset: int = Query(0, ge=0)):
+    store.get("executions", id)
+    return store.list("events/" + id, 1000, offset, True)
+
+
+@router.get("/executions/{id}/stream")
+async def stream(id: str, store: DB, request: Request, offset: int = Query(0, ge=0)):
+    store.get("executions", id)
+
+    async def feed():
+        cursor = max(offset, int(request.headers.get("last-event-id", "0")))
+        tick = 0
+        while not await request.is_disconnected():
+            items = store.list("events/" + id, 50, cursor, True)
+            for event in items:
+                cursor += 1
+                yield f"id: {cursor}\ndata: {json.dumps(event)}\n\n"
+            if not items and store.get("executions", id)["status"] in terminal:
+                return
+            if tick % 40 == 0:
+                yield ": heartbeat\n\n"
+            tick += 1
+            if len(items) < 50:
+                await asyncio.sleep(0.3)
+
+    return StreamingResponse(
+        feed(), media_type="text/event-stream", headers={"X-Accel-Buffering": "no"}
+    )
+
+
+@router.get("/tasks")
+async def tasks(store: DB):
+    return [
+        dict(**t, **{"state": r["states"][t["key"]], "execution_id": r["id"]})
+        for r in store.list("executions")
+        for t in r["plan"]["tasks"]
+    ]
+
+
+@router.post("/approvals/{id}/{decision}")
+async def approve(id: str, decision: Literal["approve", "reject"], store: DB, request: Request):
+    if await request.body() not in (b"", b"{}", b"null"):
+        raise HTTPException(400, "Approval parameters cannot be edited")
+    row = store.get("approvals", id)
+    rid = row["execution_id"]
+    job = Execution(store, store.get("executions", rid))
+    if (
+        row["status"] != "pending"
+        or job.run["status"] != "waiting"
+        or rid in jobs
+        or time.time() >= row["expires"]
+    ):
+        raise HTTPException(409, "Request is not actionable")
+    row["status"] = "approved" if decision == "approve" else "rejected"
+    store.save("approvals", row)
+    job.record(
+        "audit-logs",
+        "approval.resolved",
+        row["task"],
+        operation=decision,
+        approval_id=id,
+        role=request.state.role,
+    )
+    if decision == "reject":
+        job.finish("cancelled", "Rejected")
+    elif not any(
+        a["execution_id"] == rid and a["status"] == "pending" for a in store.list("approvals", 1000)
+    ):
+        job.launch()
+    return row
+
+
+@router.get("/executions/{id}/artifacts")
+async def outputs(id: str, store: DB):
+    store.get("executions", id)
+    return [a for a in store.list("artifacts", 10000) if a["execution_id"] == id]
+
+
+@router.get("/artifacts/{id}/download")
+async def download(id: str, store: DB):
+    artifact = store.get("artifacts", id)
+    return FileResponse(
+        root / artifact["path"],
+        filename=artifact["name"],
+        media_type="application/octet-stream",
+        headers={"X-Content-Type-Options": "nosniff"},
+    )
+
+
+@router.delete("/artifacts/{id}")
+async def remove_artifact(id: str, store: DB):
+    (root / store.get("artifacts", id)["path"]).unlink(missing_ok=True)
+    store.remove("artifacts", id)
+    return {"deleted": id}

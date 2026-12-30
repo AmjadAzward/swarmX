@@ -1,0 +1,258 @@
+import { useState } from "react";
+import { Row, Data, api, notify, clean, stamp, base } from "./client";
+import { Play, Workflow } from "lucide-react";
+import Network from "./Network";
+import {
+  BarChart,
+  Bar,
+  ResponsiveContainer,
+  XAxis,
+  YAxis,
+  Tooltip,
+} from "recharts";
+export function Launch({
+  kind,
+  item,
+  open,
+  edit,
+}: {
+  kind: string;
+  item: Row;
+  open: (r: Row) => void;
+  edit: (d: Data) => void;
+}) {
+  const [text, set] = useState(""),
+    [preview, show] = useState<Data>(),
+    [busy, lock] = useState(false);
+  async function submit(run: boolean) {
+    lock(true);
+    try {
+      const body = { [kind.slice(0, -1) + "_id"]: item.id, objective: text };
+      const data = await api(run ? "executions" : "plans", "POST", body);
+      if (run) open(data);
+      else show(data);
+    } catch (e) {
+      notify(e);
+    } finally {
+      lock(false);
+    }
+  }
+  return (
+    <div className="stack">
+      <div className="heading">
+        <h2>{item.name}</h2>
+        <span className="pill">v{item.version}</span>
+      </div>
+      <div className="panel stack">
+        <label>
+          Objective or input text
+          <textarea
+            placeholder="What should this run accomplish?"
+            value={text}
+            onChange={(e) => {
+              set(e.target.value);
+              show(undefined);
+            }}
+          />
+        </label>
+        <p>
+          Local operations process input directly. Configured AI providers may
+          receive your data and charge for usage.
+        </p>
+        <div className="row">
+          <button disabled={!text.trim() || busy} onClick={() => submit(false)}>
+            <Workflow /> Preview plan
+          </button>
+          <button
+            disabled={!text.trim() || busy}
+            className="primary"
+            onClick={() => submit(true)}
+          >
+            <Play /> Start execution
+          </button>
+        </div>
+      </div>
+      {preview && (
+        <>
+          <Network
+            tasks={preview.plan.tasks}
+            agents={Object.values(preview.agents)}
+          />
+          <button
+            onClick={() =>
+              edit({ ...clean(preview.plan), name: item.name + " · plan" })
+            }
+          >
+            Edit as new workflow
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
+export function Lab({
+  kind,
+  runs,
+  refresh,
+}: {
+  kind: string;
+  runs: Row[];
+  refresh: () => void;
+}) {
+  const [ids, set] = useState<string[]>([]),
+    [ref, write] = useState(""),
+    [exact, toggle] = useState(false);
+  return (
+    <div className="panel stack">
+      <h3>Compare recorded outputs</h3>
+      {runs
+        .filter((r) => r.finished)
+        .map((r) => (
+          <label key={r.id}>
+            <input
+              type="checkbox"
+              checked={ids.includes(r.id)}
+              onChange={(e) =>
+                set(
+                  e.target.checked
+                    ? [...ids, r.id]
+                    : ids.filter((i) => i !== r.id),
+                )
+              }
+            />
+            {r.plan.name} · {r.objective.slice(0, 50)} · {stamp(r.created)}
+          </label>
+        ))}
+      <input
+        value={ref}
+        onChange={(e) => write(e.target.value)}
+        placeholder="Reference answer"
+      />
+      <label>
+        <input
+          type="checkbox"
+          checked={exact}
+          onChange={(e) => toggle(e.target.checked)}
+        />{" "}
+        Require exact match
+      </label>
+      <button
+        disabled={!ref || !ids.length}
+        onClick={() =>
+          api(kind, "POST", { executions: ids, reference: ref, exact })
+            .then(refresh)
+            .catch(notify)
+        }
+      >
+        Score selected runs
+      </button>
+    </div>
+  );
+}
+export function Usage({ rows }: { rows: Row[] }) {
+  return (
+    <div className="panel">
+      <h3>Provider-reported tokens</h3>
+      <ResponsiveContainer width="100%" height={220}>
+        <BarChart data={rows.slice(0, 30).reverse()}>
+          <XAxis dataKey="model" />
+          <YAxis />
+          <Tooltip />
+          <Bar dataKey="input" fill="#9678ff" />
+          <Bar dataKey="output" fill="#41d6da" />
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+export function Settings() {
+  return (
+    <form
+      className="panel stack"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const data = new FormData(e.currentTarget);
+        localStorage.setItem("workspace", String(data.get("workspace")));
+        sessionStorage.setItem("key", String(data.get("key")));
+        location.assign("/dashboard");
+      }}
+    >
+      <h2>Connect to SwarmX</h2>
+      <p>{base}</p>
+      <label>
+        Local workspace
+        <input
+          name="workspace"
+          defaultValue={localStorage.getItem("workspace") || "local"}
+          required
+          pattern="[a-zA-Z0-9_\\-]{1,48}"
+        />
+      </label>
+      <label>
+        Hosted API key · session only
+        <input
+          name="key"
+          type="password"
+          defaultValue={sessionStorage.getItem("key") || ""}
+        />
+      </label>
+      <p>
+        Hosted keys determine your workspace and role. Local names separate
+        projects on a trusted device.
+      </p>
+      <button className="primary">Connect</button>
+    </form>
+  );
+}
+export function Playground() {
+  const [path, set] = useState("health"),
+    [method, verb] = useState("GET"),
+    [body, write] = useState("{}"),
+    [out, show] = useState("");
+  return (
+    <div className="panel stack">
+      <div className="row">
+        <select value={method} onChange={(e) => verb(e.target.value)}>
+          {["GET", "POST", "PATCH", "DELETE"].map((m) => (
+            <option key={m}>{m}</option>
+          ))}
+        </select>
+        <input value={path} onChange={(e) => set(e.target.value)} />
+      </div>
+      {method !== "GET" && (
+        <textarea value={body} onChange={(e) => write(e.target.value)} />
+      )}
+      <code>
+        {method} {base}
+        {path}
+      </code>
+      <button
+        onClick={async () => {
+          if (
+            method !== "GET" &&
+            !confirm("Submit this change to your workspace?")
+          )
+            return;
+          const start = performance.now();
+          try {
+            show(
+              JSON.stringify(
+                await api(path, method, JSON.parse(body)),
+                null,
+                2,
+              ) +
+                "\n" +
+                Math.round(performance.now() - start) +
+                " ms",
+            );
+          } catch (e) {
+            notify(e);
+          }
+        }}
+      >
+        Send request
+      </button>
+      <pre>{out}</pre>
+    </div>
+  );
+}

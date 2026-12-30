@@ -155,6 +155,28 @@ class Note(Named):
 
 
 class Schedule(Named):
+    cron: str = Field("", max_length=100)
+    timezone: Name = "UTC"
+
+    def following(self, now):
+        from datetime import datetime
+        from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+        from croniter import croniter
+
+        if not self.cron:
+            return now + self.interval
+        if self.interval or len(self.cron.split()) != 5:
+            raise ValueError("Use a five-field cron expression with interval zero")
+        try:
+            start = datetime.fromtimestamp(now, ZoneInfo(self.timezone))
+            return (
+                croniter(self.cron, start, max_years_between_matches=8)
+                .get_next(datetime)
+                .timestamp()
+            )
+        except (ZoneInfoNotFoundError, ValueError, OverflowError, OSError):
+            raise ValueError("Invalid cron schedule or time zone") from None
+
     workflow_id: Name
     objective: Text
     next_run: float
@@ -164,6 +186,7 @@ class Schedule(Named):
 
     @model_validator(mode="after")
     def rate(self):
+        self.following(self.next_run)
         if 0 < self.interval < 60:
             raise ValueError("Minimum repeat interval is 60 seconds")
         return self

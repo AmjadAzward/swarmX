@@ -4,7 +4,7 @@ import logging
 from sqlalchemy import select
 from .store import engine, records, Store
 from .runtime import Execution, jobs, start, terminal, describe
-from .models import Run
+from .models import Run, Schedule
 from .planning import validate
 
 
@@ -40,6 +40,10 @@ def tick(store, recover=False):
             continue
         try:
             validate(store, "schedules", schedule)
+            spec = Schedule.model_validate(
+                {k: schedule[k] for k in Schedule.model_fields if k in schedule}
+            )
+            following = spec.following(now)
             run = start(
                 store,
                 Run(workflow_id=schedule["workflow_id"], objective=schedule["objective"]),
@@ -47,8 +51,8 @@ def tick(store, recover=False):
             )
             schedule.update(
                 last_run=run["id"],
-                enabled=bool(schedule["interval"]),
-                next_run=now + schedule["interval"],
+                enabled=bool(spec.cron or spec.interval),
+                next_run=following,
                 error=None,
             )
         except Exception as exc:

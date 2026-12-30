@@ -217,7 +217,7 @@ def routes(kind):
         if data.pop("version", item["version"]) != item["version"]:
             raise HTTPException(409, "Version changed")
         body = model.model_validate(
-            {**{k: item[k] for k in model.model_fields}, **data}
+            {**{k: item[k] for k in model.model_fields if k in item}, **data}
         ).model_dump()
         validate(store, kind, body)
         return store.save(kind, {**item, **body}, True)

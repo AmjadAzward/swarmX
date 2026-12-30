@@ -405,7 +405,13 @@ export default function Editor({
                 }}
               />
             </label>
-            {field("interval", "Repeat every (seconds, 0 for once)", "number")}
+            {field(
+              "interval",
+              "Repeat every (seconds, 0 for once or cron)",
+              "number",
+            )}
+            {field("cron", "After first run, repeat on cron (optional)")}
+            {field("timezone", "Cron time zone", "text", "UTC")}
             {field("enabled", "Enabled", "check")}
           </>
         )}

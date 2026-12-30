@@ -215,7 +215,7 @@ To start the services separately, run `cd backend && uv run uvicorn app.main:app
 
 ## Docker Compose
 
-Stop local services first. If you do not already have a root `.env`, copy [.env.example](.env.example) to `.env`. Replace `REPLACE_ME` with the output of `openssl rand -hex 32`. Keep that key private.
+Stop local services first. If you do not already have a root `.env`, copy [.env.example](.env.example) to `.env`. Uncomment the `SWARM_KEYS` line and replace `REPLACE_ME` with the output of `openssl rand -hex 32`. Keep that key private.
 
 ```sh
 make docker-up

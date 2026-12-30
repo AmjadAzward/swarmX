@@ -2,7 +2,6 @@ import os
 import time
 from pathlib import Path
 from uuid import uuid4
-from dotenv import load_dotenv
 from sqlalchemy import (
     JSON,
     Column,
@@ -18,7 +17,6 @@ from sqlalchemy import (
 )
 from fastapi import HTTPException
 
-load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 root = Path(os.getenv("SWARM_DATA", ".swarmx"))
 root.mkdir(mode=0o700, parents=True, exist_ok=True)
 engine = create_engine(os.getenv("DATABASE_URL", f"sqlite:///{root}/workspace.db"))

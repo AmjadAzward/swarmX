@@ -98,3 +98,47 @@ def test_permissions(api, monkeypatch):
     assert api.get("health").json()["workspace"] == "demo"
     assert api.post("seed", json={}).status_code == 403
     assert api.get("health", headers={"Origin": "https://untrusted.invalid"}).status_code == 403
+
+
+@pytest.mark.parametrize(
+    "strategy,count",
+    [
+        ("sequential", 2),
+        ("parallel", 2),
+        ("hierarchical", 3),
+        ("consensus", 2),
+        ("debate", 3),
+        ("dynamic", 1),
+    ],
+)
+def test_team(api, strategy, count):
+    ids = []
+    for role in ["Lead", "Worker"]:
+        agent = api.post(
+            "agents",
+            json=dict(
+                name=role,
+                role=role,
+                provider="local",
+                model="text.uppercase",
+                tools=["text.uppercase"],
+                delegate=role == "Lead",
+            ),
+        ).json()
+        ids.append(agent["id"])
+    team = api.post(
+        "teams", json=dict(name="Team", agent_ids=ids, strategy=strategy, tools=["text.uppercase"])
+    ).json()
+    r = api.post("executions", json=dict(team_id=team["id"], objective="hello")).json()
+    result = until(api, r["id"])
+    assert result["tool_calls"] == count and "HELLO" in result["result"]
+
+
+def test_reject(api):
+    w = api.post("seed", json={}).json()
+    rid = api.post("executions", json=dict(workflow_id=w["id"], objective="sample")).json()["id"]
+    until(api, rid, "waiting")
+    aid = api.get("approvals").json()[0]["id"]
+    assert api.post("approvals/" + aid + "/reject", json={}).is_success
+    until(api, rid, "cancelled")
+    assert not api.get("artifacts").json()

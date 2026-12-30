@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Row, Data, api, notify, clean, stamp, base } from "./client";
-import { Play, Workflow } from "lucide-react";
+import { Play, Workflow, Upload } from "lucide-react";
 import Network from "./Network";
 import {
   BarChart,
@@ -47,6 +47,7 @@ export function Launch({
         <label>
           Objective or input text
           <textarea
+            maxLength={16000}
             placeholder="What should this run accomplish?"
             value={text}
             onChange={(e) => {
@@ -55,6 +56,45 @@ export function Launch({
             }}
           />
         </label>
+        <div className="heading">
+          <label className="button">
+            <Upload /> Load text file
+            <input
+              hidden
+              type="file"
+              accept=".txt,.md,.csv,.json,.jsonl,.log"
+              onChange={async (e) => {
+                const file = e.currentTarget.files?.[0];
+                e.currentTarget.value = "";
+                if (!file) return;
+                if (file.size > 64000)
+                  return notify(
+                    "File too large. Choose up to 16,000 characters.",
+                  );
+                try {
+                  const input = new TextDecoder("utf-8", {
+                    fatal: true,
+                  }).decode(await file.arrayBuffer());
+                  if (input.includes("\0")) throw Error();
+                  if (!input.trim() || input.length > 16000)
+                    return notify(
+                      "Choose a nonempty file with up to 16,000 characters.",
+                    );
+                  if (
+                    text &&
+                    !confirm("Replace the current input with this file?")
+                  )
+                    return;
+                  set(input);
+                  show(undefined);
+                } catch {
+                  notify("Choose a UTF-8 text file.");
+                }
+              }}
+            />
+          </label>
+          <small>{text.length.toLocaleString()} / 16,000 characters</small>
+        </div>
         <p>
           Local operations process input directly. Configured AI providers may
           receive your data and charge for usage.

@@ -18,3 +18,4 @@ playwright-report/
 test-results/
 dist/
 *.egg-info/
+sdk/python/build/

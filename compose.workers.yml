@@ -1,0 +1,44 @@
+services:
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    networks: [queue]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 2s
+      retries: 12
+  api:
+    build:
+      context: ./backend
+      args:
+        EXTRAS: "--extra worker"
+    networks: [default, queue]
+    environment:
+      SWARM_REDIS: redis://redis:6379/0
+    depends_on:
+      redis:
+        condition: service_healthy
+  worker:
+    build:
+      context: ./backend
+      dockerfile: Worker.Dockerfile
+    networks: [default, queue]
+    environment:
+      SWARM_REDIS: redis://redis:6379/0
+      OPENAI_API_KEY:
+      ANTHROPIC_API_KEY:
+      GEMINI_API_KEY:
+      OPENROUTER_API_KEY:
+      GROQ_API_KEY:
+      CUSTOM_URL:
+      CUSTOM_API_KEY:
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434/v1}
+      SWARM_PRICES: ${SWARM_PRICES:-{}}
+      SWARM_DENY:
+    depends_on:
+      redis:
+        condition: service_healthy
+networks:
+  queue:
+    internal: true

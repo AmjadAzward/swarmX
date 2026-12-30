@@ -22,3 +22,8 @@ docker-up:
 	docker compose up --build -d
 docker-down:
 	docker compose down
+.PHONY: workers-up workers-down
+workers-up:
+	docker compose -f docker-compose.yml -f compose.workers.yml up -d --build
+workers-down:
+	docker compose -f docker-compose.yml -f compose.workers.yml down

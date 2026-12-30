@@ -59,6 +59,10 @@ Open [the dashboard](http://127.0.0.1:3000/dashboard). Choose **Install & open D
 - **Workflows** lets you add nodes, connect output ports to input ports and double-click edges to disconnect. Select a node to set an approval or input condition. Save, then run.
 - **Evaluations** checks a literal reference against recorded results. **Benchmarks** compares runs with identical input. A match alone cannot establish factual accuracy.
 
+## Optional runtimes and integrations
+
+[Set up Apple on-device inference, CrewAI, distributed workers, isolated Python and fixed service connectors](docs/extensions.md). The default installation runs LangGraph locally. The optional CrewAI adapter supports sequential teams.
+
 ## Configure integrations
 
 Create an ignored .env in the repository root and restart the API. Use OPENAI_API_KEY, ANTHROPIC_API_KEY, GEMINI_API_KEY, GROQ_API_KEY or OPENROUTER_API_KEY. Alternatively run Ollama separately or set CUSTOM_URL and optionally CUSTOM_API_KEY for an OpenAI-compatible service. Include the API version path in custom URLs. Discover models under Providers and choose a model ID the endpoint supports. Paid calls may incur charges. Optional SWARM_PRICES is JSON keyed by provider/model with input and output USD per million tokens, source and effective date. Reservations are estimates.

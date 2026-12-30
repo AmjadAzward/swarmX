@@ -22,11 +22,16 @@ export const useSession = create<{
   notice: string;
   notify: (s: string) => void;
 }>((set) => ({ notice: "", notify: (notice) => set({ notice }) }));
+// Resolve the workspace once per page. A different tab may change the next startup preference.
+export const activeWorkspace =
+  typeof window === "undefined"
+    ? "local"
+    : localStorage.getItem("workspace") || "local";
 function headers() {
   const key = sessionStorage.getItem("key");
   return {
     "Content-Type": "application/json",
-    "X-Workspace": localStorage.getItem("workspace") || "local",
+    "X-Workspace": activeWorkspace,
     ...(key ? { Authorization: "Bearer " + key } : {}),
   };
 }

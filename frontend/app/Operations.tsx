@@ -1,5 +1,14 @@
 import { useState } from "react";
-import { Row, Data, api, notify, clean, stamp, base } from "./client";
+import {
+  Row,
+  Data,
+  api,
+  notify,
+  clean,
+  stamp,
+  base,
+  activeWorkspace,
+} from "./client";
 import { Play, Workflow, Upload } from "lucide-react";
 import Network from "./Network";
 import {
@@ -236,9 +245,7 @@ export function Settings() {
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState("");
   const [error, setError] = useState("");
-  const [workspace, setWorkspace] = useState(
-    localStorage.getItem("workspace") || "local",
-  );
+  const [workspace, setWorkspace] = useState(activeWorkspace);
   const [key, setKey] = useState(sessionStorage.getItem("key") || "");
   function reset() {
     setFeedback("");

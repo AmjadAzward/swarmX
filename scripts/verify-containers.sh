@@ -5,8 +5,10 @@ if [[ -e .env ]]; then echo 'Run inside a clean checkout without .env'; exit 1; 
 umask 077
 key=$(openssl rand -hex 32)
 printf "SWARM_KEYS='{\"%s\":{\"workspace\":\"smoke\",\"role\":\"owner\"}}'\n" "$key" > .env
-compose=(docker compose -p swarmx-ci -f docker-compose.yml -f compose.workers.yml)
+root=$PWD
+compose=(docker compose -p "swarmx-ci-${key:0:10}" -f docker-compose.yml -f compose.workers.yml)
 cleanup() {
+  cd "$root"
   "${compose[@]}" down -v || true
   rm -f .env
 }

@@ -12,7 +12,7 @@ build:
 seed:
 	curl -fsS -H 'Content-Type: application/json' -d '{}' http://127.0.0.1:8000/api/v1/seed
 migrate:
-	cd backend && uv run python -c 'from app.store import schema,engine; schema.create_all(engine)'
+	cd backend && uv run alembic upgrade head
 verify-system:
 	curl -fsS http://127.0.0.1:8000/api/v1/system
 clean:

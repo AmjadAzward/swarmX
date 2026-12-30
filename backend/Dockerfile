@@ -4,6 +4,8 @@ WORKDIR /srv
 COPY pyproject.toml uv.lock ./
 RUN uv sync --locked --no-dev --no-install-project && useradd -m swarm && mkdir /data && chown swarm /data
 COPY app app
+COPY migrations migrations
+COPY alembic.ini ./
 USER swarm
 ENV SWARM_DATA=/data
-CMD [".venv/bin/uvicorn","app.main:app","--host","0.0.0.0","--no-proxy-headers"]
+CMD ["sh","-c",".venv/bin/alembic upgrade head && exec .venv/bin/uvicorn app.main:app --host 0.0.0.0 --no-proxy-headers"]

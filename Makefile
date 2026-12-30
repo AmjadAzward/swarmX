@@ -17,3 +17,8 @@ verify-system:
 	curl -fsS http://127.0.0.1:8000/api/v1/system
 clean:
 	rm -rf frontend/.next backend/.pytest_cache backend/.ruff_cache
+.PHONY: docker-up docker-down
+docker-up:
+	docker compose up --build -d
+docker-down:
+	docker compose down

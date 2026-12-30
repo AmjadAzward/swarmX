@@ -4,8 +4,8 @@ Local development release. The full specification remains in progress.
 
 | Area | Status | Evidence or remaining work |
 |---|---|---|
-| FastAPI, SQLite and LangGraph | Tested | Loopback startup on macOS ARM64. Python 3.12. Sixteen pytest cases passed. |
-| Next.js and React Flow | Tested | Production build and strict type checking passed. One Chromium test installed Document pulse, ran it, approved the report, checked download availability and opened replay. Visual graph editing needs browser coverage. |
+| FastAPI, SQLite and LangGraph | Tested | Loopback startup on macOS ARM64. Python 3.12. Seventeen pytest cases passed. |
+| Next.js and React Flow | Tested | Production build and strict type checking passed. Two Chromium tests passed. The first installed Document pulse, ran it, approved the report, checked download availability and opened replay. The second covered file input, fresh approvals, run comparison, ZIP download and filters. Visual graph editing needs browser coverage. |
 | Agent and team creation | Tested | Local text operations in sequential, parallel, hierarchical, consensus, debate and dynamic graphs. These tests exercise routing, not model judgment. |
 | Planning | In progress | Deterministic role decomposition and DAG validation. No adaptive model-driven replanning or live reassignment. |
 | Governance | Tested in part | Modified approval, duplicate approval, rejection, viewer permissions, workspace isolation and tool call limits covered. Cancellation races, recovery, hosted roles and broader adversarial scenarios need more tests. A simulated model request to an unauthorized tool was blocked. |
@@ -19,7 +19,7 @@ Local development release. The full specification remains in progress.
 | Deployment | Implemented | Web, API and worker Dockerfiles plus Compose. See GitHub Actions for container smoke results. Public hosting and demo hardening outstanding. |
 | Optional runtime | Tested | CrewAI sequential scheduling verified with local tools and a live two-agent Apple inference run. The second agent received the first agent’s answer. Other strategies use LangGraph. |
 | Distributed workers | Tested in part | A separate Celery worker returned a three-word count over Redis. Remote inference dispatch unverified. The API remains the single scheduler. |
-| Sandbox | Implemented | Docker-only execution with explicit approval. Local tests verified fail-closed behavior and launch restrictions. CI exercises an isolated Python process. No independent security assessment. |
+| Sandbox | Implemented | Docker-only execution with explicit approval. Local tests verified fail-closed behavior and launch restrictions. Linux CI verified non-root execution with only loopback networking, no Docker socket and no inherited API key. No independent security assessment. |
 | Connectors | Tested in part | Live public GitHub GET and read-only SQLite view tested. Other fixed REST endpoints, PostgreSQL and outbound webhooks need site-specific verification. See [extensions](docs/extensions.md). |
 | Developer tools | In progress | REST, SSE, OpenAPI and browser playground available. SDK ran a word-count workflow. CLI installed and listed agents. Full command coverage, expanded documentation and dependency license inventory outstanding. |
 

@@ -59,6 +59,14 @@ Open [the dashboard](http://127.0.0.1:3000/dashboard). Choose **Install & open D
 - **Workflows** lets you add nodes, connect output ports to input ports and double-click edges to disconnect. Select a node to set an approval or input condition. Save, then run.
 - **Evaluations** checks a literal reference against recorded results. **Benchmarks** compares runs with identical input. A match alone cannot establish factual accuracy.
 
+## Revise and compare a run
+
+1. Choose **Load text file** on the run form to import UTF-8 text, Markdown, CSV, JSON, JSONL or logs. The browser loads the contents into the editable input. The limit is 16,000 characters and 64,000 bytes. Previewing or starting sends the input to the API.
+2. Open **Executions** and filter recent runs by status, runtime or search text. Open a finished run and choose **Edit and rerun**. SwarmX keeps the original and loads the latest saved configuration.
+3. Edit the input and choose **Preview plan**. Review the current agents, permissions and budgets before starting. If the configuration changes, preview again. Starting can repeat external actions and incur charges. Each run needs its own approvals.
+4. Open **Compare runs** to see both outputs, elapsed time, call counts, budget tokens and estimated costs where available. A rerun selects its original automatically. Highlights identify lines absent from the other output. Reordered lines and duplicate counts are not highlighted.
+5. Choose **Download ZIP** to export the execution snapshot, event history in JSON Lines format, artifact manifest and available Markdown files. Artifact contents are checked against their stored hashes. The archive can contain private inputs, prompts and results. Keep it in a trusted location.
+
 ## Optional runtimes and integrations
 
 [Set up Apple on-device inference, CrewAI, distributed workers, isolated Python and fixed service connectors](docs/extensions.md). The default installation runs LangGraph locally. The optional CrewAI adapter supports sequential teams.
